@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단어 암기 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0f1f;--card:#151c32;--ink:#eef2ff;--sub:#94a0c2;--line:#263150;--acc:#5b8cff;--accInk:#fff;--ok:#2fd27a;--bad:#ff5c6c;--gold:#ffc83d;--bar:#0f1530;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Noto Sans KR",system-ui,-apple-system,sans-serif;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:20px;margin:6px 0 2px}
+.top{color:var(--sub);font-size:14px;margin:0 0 14px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-bottom:16px}
+nav button{padding:10px 4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+nav button[aria-pressed="true"]{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;min-height:280px}
+.phrase{font-size:28px;font-weight:700;margin:6px 0}
+.pos{display:inline-block;font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.ko{font-size:26px;font-weight:700;color:var(--acc);margin:8px 0}
+.def,.sen,.syn{color:var(--sub);font-size:15px;margin:6px 0}
+.sen{color:var(--ink);font-size:17px}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{padding:11px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.btn.p{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:700}
+.btn.g{flex:1}
+.opts{display:grid;gap:8px;margin-top:14px}
+.opt{text-align:left;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:17px;cursor:pointer}
+.opt.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
+.meta{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;margin-bottom:6px}
+input[type=text]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:20px;margin-top:12px}
+.fb{margin-top:10px;font-weight:700;min-height:24px}
+.big{font-size:44px;font-weight:800;color:var(--acc);margin:6px 0}
+ul{padding-left:18px;margin:8px 0}
+.hint{color:var(--sub);font-size:13px;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+/* 게임 요소 */
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.disp{font-family:"Black Han Sans","Pretendard","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:.5px}
+#hud{position:sticky;top:0;z-index:20;background:#0a0f1fee;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 14px}
+#hud>div{max-width:560px;margin:0 auto}
+.hrow{display:flex;align-items:center;gap:10px}
+.hmid{flex:1;min-width:0}
+.rk{font-size:17px;line-height:1.15}
+.nk{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gold{display:flex;align-items:center;gap:5px;background:#2a2410;border:1px solid #5a4a14;color:var(--gold);border-radius:999px;padding:4px 12px 4px 5px;font-weight:800;font-size:16px}
+.coin{display:inline-block;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c4,#ffc83d 45%,#c98a00);box-shadow:inset 0 0 0 2px #e0a800;vertical-align:middle}
+.ib{width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.brow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin-top:6px}
+.brow b{color:var(--ink)}
+.xpbar{flex:1;height:8px;background:var(--bar);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5b8cff,#a66bff);transition:width .4s}
+.xpbar.td i{background:linear-gradient(90deg,#ffc83d,#ff8a3d)}
+.brow .lb{min-width:104px}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0d1328f2;border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))}
+#tabs button{background:none;border:0;color:var(--sub);font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:16px;cursor:pointer}
+#tabs svg{width:24px;height:24px}
+#tabs button[aria-selected="true"]{color:#fff;background:#1c2a6b}
+.emb{display:inline-block;line-height:0;flex:none}
+.legend svg{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 10px #ffb347)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
+.hero{text-align:center}
+.hero .rn{font-size:32px;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.stat .l{color:var(--sub);font-size:13px}
+.stat .v{font-size:24px;margin-top:4px}
+.lad{display:grid;gap:4px}
+.lad .r{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;border:1px solid transparent}
+.lad .r.now{border-color:var(--acc);background:#1a2550}
+.lad .r.lock{opacity:.4}
+.lad .x{margin-left:auto;font-size:12px;color:var(--sub)}
+.calhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calhd b{font-size:24px}
+.calsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.calsum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;font-size:12px;color:var(--sub)}
+.calsum b{display:block;font-size:18px;color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{text-align:center;font-size:12px;color:var(--sub);padding:4px 0}
+.cal .d{min-height:64px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 2px;font-size:11px;line-height:1.25;text-align:center;position:relative;overflow:hidden}
+.cal .n{font-size:12px;color:var(--sub);font-weight:700}
+.cal .sun .n{color:#ff8a9a}
+.cal .att{background:linear-gradient(#3a2f0c,#211a07);border-color:#7a5f10}
+.cal .att .n{color:var(--gold)}
+.cal .td{outline:2px solid var(--acc);outline-offset:-2px}
+.cal .t{color:var(--ink);font-weight:700;margin-top:2px}
+.cal .d .coin{width:14px;height:14px;margin-top:3px}
+.cal .pb{position:absolute;left:0;bottom:0;height:3px;background:#ff8a3d}
+.dlg{position:fixed;inset:0;z-index:50;background:#050812b3;display:flex;align-items:center;justify-content:center;padding:20px}
+.dlg[hidden]{display:none}
+.box{width:100%;max-width:400px;max-height:90vh;overflow:auto;background:#121a33;border:1px solid #33407a;border-radius:24px;padding:24px 20px;text-align:center;box-shadow:0 20px 60px #0008;animation:zin .35s cubic-bezier(.2,1.4,.4,1)}
+.box h2{font-size:32px;margin:8px 0 4px}
+.box input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:20px;margin-top:10px;text-align:center}
+textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:13px}
+@keyframes zin{from{transform:scale(.6);opacity:0}}
+.rays{position:relative;display:inline-block;margin:18px 0 6px;z-index:0}
+.rays:before{content:"";position:absolute;inset:-34px;background:repeating-conic-gradient(#ffd86b40 0 10deg,transparent 10deg 20deg);border-radius:50%;animation:spin 8s linear infinite;z-index:-1}
+@keyframes spin{to{transform:rotate(1turn)}}
+.big-coin{width:110px;height:110px;box-shadow:inset 0 0 0 8px #e0a800}
+#fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{40%{transform:scale(1.05)}}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.ft{position:fixed;left:0;right:0;top:38%;text-align:center;z-index:55;pointer-events:none;font-family:"Black Han Sans",sans-serif;font-size:36px;color:#fff;text-shadow:0 3px 0 #0006,0 0 18px #5b8cff;animation:ft 1s ease-out forwards}
+.ft.combo{font-size:48px;color:var(--gold);text-shadow:0 4px 0 #7a4a00,0 0 24px #ff9d00}
+.ft.xp{top:64px;left:auto;right:14px;font-size:20px;color:#c9b8ff;text-shadow:0 0 12px #7a5cff}
+@keyframes ft{0%{opacity:0;transform:translateY(20px)}15%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-70px)}}
+.tst{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#1c2a6b;color:#fff;padding:10px 16px;border-radius:12px;z-index:55;font-size:14px;white-space:nowrap;animation:tst 2.6s forwards}
+@keyframes tst{0%{opacity:0}10%,85%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pop,.shake,.ft,.box,.rays:before,.legend svg,.tst{animation:none}}
+</style>
+</head>
+<body>
+<header id="hud"><div>
+<div class="hrow"><span id="hEmb"></span><div class="hmid"><div class="rk disp" id="hRank"></div><div class="nk" id="hNick"></div></div><div class="gold"><span class="coin"></span><span id="hGold">0</span></div><button class="ib" id="sndBtn" aria-label="효과음 켜기/끄기">🔊</button></div>
+<div class="brow"><span class="lb" id="hNext"></span><div class="xpbar"><i id="hXp"></i></div></div>
+<div class="brow"><span class="lb" id="hToday"></span><div class="xpbar td"><i id="hTd"></i></div><span id="hStreak"></span></div>
+</div></header>
+<main>
+<section id="tLearn">
+<h1 id="h">단어 암기 게임</h1>
+<p class="top">공부할 강을 골라 듣고, 맞히고, 써 보세요.</p>
+<nav id="nav"></nav>
+<div id="stage"></div>
+<p class="hint" id="st" style="color:var(--bad)" aria-live="polite"></p>
+<p class="hint"><button class="btn" onclick="say('Hello. Sound test.')">🔊 소리 테스트</button><br>소리가 안 나면 기기 무음 모드와 볼륨을 확인하세요. 영어 음성은 기기에 내장된 음성을 사용합니다.</p>
+</section>
+<section id="tCal" hidden></section>
+<section id="tRank" hidden></section>
+</main>
+<div id="tabs" role="tablist">
+<button role="tab" data-t="Learn" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></svg>학습</button>
+<button role="tab" data-t="Cal" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>달력</button>
+<button role="tab" data-t="Rank" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg>랭크</button>
+</div>
+<div id="dlg" class="dlg" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<canvas id="fxc"></canvas>
+<script>
+var L={"1": [{"n": 101, "p": "develop a new product", "t": "v", "ko": "개발하다", "d": "to create something over a period of time", "s": "Our team will develop a new product this year.", "k": "우리 팀은 올해 신제품을 개발할 것이다.", "w": "develop", "st": "develop", "y": "make"}, {"n": 102, "p": "absorb water", "t": "v", "ko": "흡수하다", "d": "to take in a liquid or other substance", "s": "A sponge can absorb a lot of water.", "k": "스펀지는 물을 많이 흡수할 수 있다.", "w": "absorb", "st": "absorb", "y": "take in"}, {"n": 103, "p": "come up with a solution", "t": "p", "ko": "생각해내다", "d": "to think of something that is needed or wanted", "s": "We must come up with a solution soon.", "k": "우리는 곧 해결책을 생각해 내야 한다.", "w": "come up with", "st": "come up with", "y": "think of"}, {"n": 104, "p": "tremendous explosion", "t": "a", "ko": "엄청난", "d": "very great; huge", "s": "We heard a tremendous explosion last night.", "k": "우리는 어젯밤 엄청난 폭발음을 들었다.", "w": "tremendous", "st": "tremendous", "y": "massive"}, {"n": 105, "p": "pressure cooker", "t": "n", "ko": "압력", "d": "the force produced when something presses against something else", "s": "Use a pressure cooker to cook beans faster.", "k": "콩을 더 빨리 익히려면 압력솥을 써라.", "w": "pressure", "st": "pressure", "y": "compression"}, {"n": 106, "p": "numerous attempts", "t": "a", "ko": "수많은", "d": "existing in large numbers", "s": "After numerous attempts, he finally passed.", "k": "수많은 시도 끝에 그는 마침내 합격했다.", "w": "numerous", "st": "numerous", "y": "many"}, {"n": 107, "p": "allow for an easy upgrade", "t": "p", "ko": "가능하게 하다", "d": "to make something possible", "s": "This design will allow for an easy upgrade.", "k": "이 설계는 쉬운 업그레이드를 가능하게 할 것이다.", "w": "allow for", "st": "allow for", "y": ""}, {"n": 108, "p": "distribution of wealth", "t": "n", "ko": "분배", "d": "the way things are spread out in a place", "s": "The distribution of wealth is unequal.", "k": "부의 분배는 불평등하다.", "w": "distribution", "st": "distribution", "y": "dispersion"}, {"n": 109, "p": "bearable pain", "t": "a", "ko": "참을 만한", "d": "able to be accepted or endured", "s": "The pain was bearable after the medicine.", "k": "약을 먹은 뒤 통증은 참을 만했다.", "w": "bearable", "st": "bearable", "y": "tolerable"}, {"n": 110, "p": "end up in prison", "t": "p", "ko": "결국 ~이 되다", "d": "to reach a situation that was not planned or expected", "s": "He did not want to end up in prison.", "k": "그는 결국 감옥에 가는 신세가 되고 싶지 않았다.", "w": "end up", "st": "end up", "y": ""}, {"n": 111, "p": "apply theory to practice", "t": "v", "ko": "적용하다", "d": "to use something in a certain situation", "s": "Try to apply theory to practice.", "k": "이론을 실전에 적용해 보라.", "w": "apply", "st": "apply", "y": ""}, {"n": 112, "p": "inner pocket", "t": "a", "ko": "안쪽의", "d": "located toward the inside of something", "s": "He keeps his wallet in an inner pocket.", "k": "그는 지갑을 안주머니에 넣어 둔다.", "w": "inner", "st": "inner", "y": "inside"}, {"n": 113, "p": "reduce speed", "t": "v", "ko": "줄이다", "d": "to make something smaller in size, amount, or number", "s": "Please reduce speed near the school.", "k": "학교 근처에서는 속도를 줄이세요.", "w": "reduce", "st": "reduce", "y": "decrease"}, {"n": 114, "p": "painful injury", "t": "a", "ko": "고통스러운", "d": "causing pain to your body", "s": "He had a painful injury to his knee.", "k": "그는 무릎에 고통스러운 부상을 입었다.", "w": "painful", "st": "painful", "y": "hurting"}, {"n": 115, "p": "sore throat", "t": "a", "ko": "아픈", "d": "painful or aching", "s": "I have a sore throat today.", "k": "나는 오늘 목이 아프다.", "w": "sore", "st": "sore", "y": "painful"}, {"n": 116, "p": "breathe deeply", "t": "v", "ko": "숨쉬다", "d": "to move air into and out of the lungs", "s": "Breathe deeply and relax.", "k": "깊게 숨 쉬고 긴장을 푸세요.", "w": "breathe", "st": "breathe", "y": "respire"}, {"n": 117, "p": "mold to the shape of your feet", "t": "v", "ko": "형태가 잡히다", "d": "to fit to the shape of something", "s": "These shoes mold to the shape of your feet.", "k": "이 신발은 발 모양에 맞게 형태가 잡힌다.", "w": "mold", "st": "mold", "y": "form"}, {"n": 118, "p": "passage between your nose and ear", "t": "n", "ko": "몸속의 관", "d": "a tube in the body through which air or liquid passes", "s": "A narrow passage joins the nose and the ear.", "k": "좁은 관이 코와 귀를 연결한다.", "w": "passage", "st": "passage", "y": ""}, {"n": 119, "p": "slight change", "t": "a", "ko": "약간의", "d": "very small in degree or amount", "s": "There was a slight change in the plan.", "k": "계획에 약간의 변화가 있었다.", "w": "slight", "st": "slight", "y": "little"}, {"n": 120, "p": "recommend useful websites", "t": "v", "ko": "추천하다", "d": "to say that something is good and deserves to be chosen", "s": "Can you recommend useful websites?", "k": "유용한 웹사이트를 추천해 주겠니?", "w": "recommend", "st": "recommend", "y": "suggest"}], "2": [{"n": 201, "p": "curvature of the spine", "t": "n", "ko": "굽음", "d": "the amount that something is curved", "s": "The doctor checked the curvature of the spine.", "k": "의사는 척추의 굽은 정도를 확인했다.", "w": "curvature", "st": "curvature", "y": "bending"}, {"n": 202, "p": "spine disorder", "t": "n", "ko": "척추", "d": "the row of connected bones down the middle of the back", "s": "He has a spine disorder.", "k": "그는 척추 질환이 있다.", "w": "spine", "st": "spine", "y": "vertebrae"}, {"n": 203, "p": "stiff neck", "t": "a", "ko": "뻣뻣한", "d": "firm and difficult to bend or move", "s": "I woke up with a stiff neck.", "k": "나는 목이 뻣뻣한 채로 일어났다.", "w": "stiff", "st": "stiff", "y": "rigid"}, {"n": 204, "p": "family bond", "t": "n", "ko": "유대", "d": "a force or feeling that unites people", "s": "A strong family bond helps us in hard times.", "k": "강한 가족 유대는 힘든 시기에 도움이 된다.", "w": "bond", "st": "bond", "y": ""}, {"n": 205, "p": "invent the light bulb", "t": "v", "ko": "발명하다", "d": "to produce something that has not existed before", "s": "Edison invented the light bulb.", "k": "에디슨은 전구를 발명했다.", "w": "invent", "st": "invent", "y": "create"}, {"n": 206, "p": "food and nutrition", "t": "n", "ko": "영양", "d": "the substance you take into your body as food", "s": "Good nutrition is important for children.", "k": "좋은 영양은 아이들에게 중요하다.", "w": "nutrition", "st": "nutrition", "y": "nourishment"}, {"n": 207, "p": "astronaut training", "t": "n", "ko": "우주비행사", "d": "a person who travels in a spacecraft into outer space", "s": "The astronaut training takes two years.", "k": "우주비행사 훈련은 2년이 걸린다.", "w": "astronaut", "st": "astronaut", "y": ""}, {"n": 208, "p": "experiment with a new method", "t": "v", "ko": "시험해 보다", "d": "to try new ideas to find out what effect they have", "s": "Scientists experiment with a new method.", "k": "과학자들은 새로운 방법을 시험해 본다.", "w": "experiment", "st": "experiment", "y": "test"}, {"n": 209, "p": "contain iron", "t": "v", "ko": "포함하다", "d": "to have something inside or include it as a part", "s": "Spinach contains a lot of iron.", "k": "시금치에는 철분이 많이 들어 있다.", "w": "contain", "st": "contain", "y": "include"}, {"n": 210, "p": "essential component", "t": "a", "ko": "필수적인", "d": "absolutely necessary; extremely important", "s": "Water is an essential component of life.", "k": "물은 생명의 필수적인 요소다.", "w": "essential", "st": "essential", "y": "necessary"}, {"n": 211, "p": "fatty food", "t": "a", "ko": "지방이 많은", "d": "containing a large amount of fat", "s": "Avoid fatty food at night.", "k": "밤에는 기름진 음식을 피하세요.", "w": "fatty", "st": "fatty", "y": "greasy"}, {"n": 212, "p": "stomach acid", "t": "n", "ko": "산", "d": "a chemical with a sour taste", "s": "Stomach acid helps digest food.", "k": "위산은 음식을 소화하도록 돕는다.", "w": "acid", "st": "acid", "y": ""}, {"n": 213, "p": "accidental shooting", "t": "a", "ko": "우발적인", "d": "happening by chance; not planned", "s": "It was an accidental shooting.", "k": "그것은 우발적인 총격 사고였다.", "w": "accidental", "st": "accidental", "y": "unintended"}, {"n": 214, "p": "refine oil", "t": "v", "ko": "정제하다", "d": "to remove the unwanted substances in something", "s": "Factories refine oil into fuel.", "k": "공장은 원유를 정제해 연료로 만든다.", "w": "refine", "st": "refine", "y": "purify"}, {"n": 215, "p": "enrich a life", "t": "v", "ko": "풍요롭게 하다", "d": "to improve the quality of something", "s": "Music can enrich a life.", "k": "음악은 삶을 풍요롭게 할 수 있다.", "w": "enrich", "st": "enrich", "y": "improve"}, {"n": 216, "p": "premature baby", "t": "a", "ko": "조산의", "d": "born before the normal time", "s": "The premature baby needs special care.", "k": "조산아는 특별한 보살핌이 필요하다.", "w": "premature", "st": "premature", "y": ""}, {"n": 217, "p": "nerve fiber", "t": "n", "ko": "신경", "d": "a thin part that carries messages between the brain and body", "s": "A nerve fiber carries signals to the brain.", "k": "신경 섬유는 뇌로 신호를 전달한다.", "w": "nerve", "st": "nerve", "y": ""}, {"n": 218, "p": "ear thermometer", "t": "n", "ko": "온도계", "d": "a device used for measuring temperature", "s": "The nurse used an ear thermometer.", "k": "간호사는 귀 체온계를 사용했다.", "w": "thermometer", "st": "thermometer", "y": "thermostat"}, {"n": 219, "p": "accurate information", "t": "a", "ko": "정확한", "d": "correct or true in every detail", "s": "We need accurate information.", "k": "우리는 정확한 정보가 필요하다.", "w": "accurate", "st": "accurate", "y": "correct"}, {"n": 220, "p": "food shortage", "t": "n", "ko": "부족", "d": "a lack of something that you need or want", "s": "The country faces a food shortage.", "k": "그 나라는 식량 부족에 직면해 있다.", "w": "shortage", "st": "shortage", "y": "scarcity"}], "3": [{"n": 301, "p": "unavoidable task", "t": "a", "ko": "피할 수 없는", "d": "not able to be stayed away from or prevented", "s": "It was an unavoidable task.", "k": "그것은 피할 수 없는 일이었다.", "w": "unavoidable", "st": "unavoidable", "y": "inescapable"}, {"n": 302, "p": "twirl a pencil", "t": "v", "ko": "빙글빙글 돌리다", "d": "to turn something in circles quickly and repeatedly", "s": "He likes to twirl a pencil in class.", "k": "그는 수업 중에 연필을 빙글빙글 돌리기를 좋아한다.", "w": "twirl", "st": "twirl", "y": ""}, {"n": 303, "p": "inspect the locker", "t": "v", "ko": "조사하다", "d": "to look at something closely to learn more about it", "s": "The guard will inspect the locker.", "k": "경비원이 사물함을 점검할 것이다.", "w": "inspect", "st": "inspect", "y": "investigate"}, {"n": 304, "p": "work eagerly", "t": "ad", "ko": "적극적으로", "d": "in a way that shows great interest or excitement", "s": "She works eagerly on every project.", "k": "그녀는 모든 프로젝트에 적극적으로 임한다.", "w": "eagerly", "st": "eagerly", "y": ""}, {"n": 305, "p": "dim lamp", "t": "a", "ko": "어둑한", "d": "lacking brightness", "s": "A dim lamp lit the room.", "k": "어둑한 램프가 방을 비추었다.", "w": "dim", "st": "dim", "y": "faint"}, {"n": 306, "p": "pay with cash", "t": "n", "ko": "현금", "d": "money in the form of coins or bills", "s": "I will pay with cash.", "k": "나는 현금으로 계산할게.", "w": "cash", "st": "cash", "y": ""}, {"n": 307, "p": "ruin the party", "t": "v", "ko": "망치다", "d": "to damage something so badly it is no longer enjoyable", "s": "Rain can ruin the party.", "k": "비가 오면 파티를 망칠 수 있다.", "w": "ruin", "st": "ruin", "y": "spoil"}, {"n": 308, "p": "rare opportunity", "t": "n", "ko": "기회", "d": "a situation in which it is possible to do something", "s": "This is a rare opportunity.", "k": "이것은 드문 기회다.", "w": "opportunity", "st": "opportunity", "y": "chance"}, {"n": 309, "p": "crowd around the store", "t": "p", "ko": "~주변에 몰려들다", "d": "to closely gather around someone or something", "s": "Fans crowd around the store.", "k": "팬들이 가게 주변에 몰려든다.", "w": "crowd around", "st": "crowd around", "y": ""}, {"n": 310, "p": "reflect on the past", "t": "v", "ko": "곰곰이 생각하다", "d": "to think deeply about something", "s": "He likes to reflect on the past.", "k": "그는 과거를 곰곰이 되돌아보기를 좋아한다.", "w": "reflect", "st": "reflect", "y": "ponder"}, {"n": 311, "p": "shudder from horror", "t": "v", "ko": "몸서리치다", "d": "to shake because of cold, fear, pain, etc.", "s": "I shudder from horror at the thought.", "k": "그 생각만 해도 공포로 몸서리쳐진다.", "w": "shudder", "st": "shudder", "y": "shiver"}, {"n": 312, "p": "interrupt the speaker", "t": "v", "ko": "(남의 말을) 가로막다", "d": "to say or do something while someone else is talking", "s": "Do not interrupt the speaker.", "k": "연설자의 말을 가로막지 마라.", "w": "interrupt", "st": "interrupt", "y": ""}, {"n": 313, "p": "doubtful look", "t": "a", "ko": "의심스러운", "d": "not sure about something; showing uncertainty", "s": "She gave me a doubtful look.", "k": "그녀는 나를 의심스러운 눈으로 보았다.", "w": "doubtful", "st": "doubtful", "y": ""}, {"n": 314, "p": "unpredictable behavior", "t": "a", "ko": "예측할 수 없는", "d": "acting in a way that cannot be known or expected", "s": "His unpredictable behavior worried us.", "k": "그의 예측할 수 없는 행동이 우리를 걱정시켰다.", "w": "unpredictable", "st": "unpredictable", "y": "unforeseeable"}, {"n": 315, "p": "extend a hand", "t": "v", "ko": "뻗다", "d": "to stretch something out to a certain point", "s": "He extended a hand to help her.", "k": "그는 그녀를 돕기 위해 손을 내밀었다.", "w": "extend", "st": "extend", "y": ""}, {"n": 316, "p": "set aside the book", "t": "p", "ko": "한쪽으로 치워 놓다", "d": "to put something to one side", "s": "Set aside the book and listen.", "k": "책을 한쪽에 치워 두고 들어라.", "w": "set aside", "st": "set aside", "y": ""}, {"n": 317, "p": "tough fighter", "t": "a", "ko": "강인한", "d": "physically and mentally strong", "s": "He is a tough fighter.", "k": "그는 강인한 투사다.", "w": "tough", "st": "tough", "y": ""}, {"n": 318, "p": "hoarse voice", "t": "a", "ko": "(목이) 쉰", "d": "sounding rough, usually because of a sore throat", "s": "He spoke in a hoarse voice.", "k": "그는 쉰 목소리로 말했다.", "w": "hoarse", "st": "hoarse", "y": ""}, {"n": 319, "p": "stand abruptly", "t": "ad", "ko": "갑자기", "d": "in a sudden and unexpected way", "s": "She stood abruptly and left.", "k": "그녀는 갑자기 일어나 나갔다.", "w": "abruptly", "st": "abruptly", "y": "suddenly"}, {"n": 320, "p": "hand gesture", "t": "n", "ko": "몸동작", "d": "a movement of the hands or head that expresses an idea", "s": "He made a hand gesture to stop.", "k": "그는 멈추라는 손짓을 했다.", "w": "gesture", "st": "gesture", "y": ""}, {"n": 321, "p": "superior skills", "t": "a", "ko": "우월한", "d": "greater in quality, degree, or amount", "s": "She has superior skills in math.", "k": "그녀는 수학에서 뛰어난 실력을 가지고 있다.", "w": "superior", "st": "superior", "y": ""}, {"n": 322, "p": "reliable employee", "t": "a", "ko": "믿을 만한", "d": "able to be trusted", "s": "He is a reliable employee.", "k": "그는 믿을 만한 직원이다.", "w": "reliable", "st": "reliable", "y": "dependable"}, {"n": 323, "p": "comfort the crying boy", "t": "v", "ko": "위로하다", "d": "to make someone feel better when they are sad", "s": "She tried to comfort the crying boy.", "k": "그녀는 우는 소년을 달래려 했다.", "w": "comfort", "st": "comfort", "y": "ease"}, {"n": 324, "p": "fancy billboard", "t": "n", "ko": "광고판", "d": "a large sign for advertisements outside, next to a road", "s": "A fancy billboard stands by the road.", "k": "화려한 광고판이 길가에 서 있다.", "w": "billboard", "st": "billboard", "y": ""}, {"n": 325, "p": "command to stop", "t": "v", "ko": "명령하다", "d": "to firmly tell someone to do something", "s": "The officer will command them to stop.", "k": "경찰관은 그들에게 멈추라고 명령할 것이다.", "w": "command", "st": "command", "y": "order"}]},LN={"1":"1강","2":"2강","3":"3강"},all=[].concat(L[1],L[2],L[3]),W=[],C={"101": "신제품을 개발하다", "102": "물을 흡수하다", "103": "해결책을 생각해 내다", "104": "엄청난 폭발", "105": "압력솥", "106": "수많은 시도", "107": "쉬운 업그레이드를 가능하게 하다", "108": "부의 분배", "109": "참을 만한 고통", "110": "결국 감옥에 가게 되다", "111": "이론을 실제에 적용하다", "112": "안주머니", "113": "속도를 줄이다", "114": "고통스러운 부상", "115": "아픈 목(인후통)", "116": "깊게 숨 쉬다", "117": "발 모양에 맞게 형태가 잡히다", "118": "코와 귀 사이의 관", "119": "약간의 변화", "120": "유용한 웹사이트를 추천하다", "201": "척추의 굽음", "202": "척추 질환", "203": "뻣뻣한 목", "204": "가족 간의 유대", "205": "전구를 발명하다", "206": "음식과 영양", "207": "우주비행사 훈련", "208": "새로운 방법을 시험해 보다", "209": "철분을 함유하다", "210": "필수적인 구성 요소", "211": "지방이 많은 음식", "212": "위산", "213": "우발적인 총격", "214": "석유를 정제하다", "215": "삶을 풍요롭게 하다", "216": "조산아", "217": "신경 섬유", "218": "귀 체온계", "219": "정확한 정보", "220": "식량 부족", "301": "피할 수 없는 업무", "302": "연필을 빙글빙글 돌리다", "303": "사물함을 조사하다", "304": "적극적으로 일하다", "305": "어둑한 램프", "306": "현금으로 결제하다", "307": "파티를 망치다", "308": "드문 기회", "309": "가게 주변에 몰려들다", "310": "과거를 곰곰이 되돌아보다", "311": "공포로 몸서리치다", "312": "연설자의 말을 가로막다", "313": "의심스러운 표정", "314": "예측할 수 없는 행동", "315": "손을 내밀다", "316": "책을 한쪽으로 치워 두다", "317": "강인한 투사", "318": "쉰 목소리", "319": "갑자기 일어서다", "320": "손짓", "321": "뛰어난 실력", "322": "믿을 만한 직원", "323": "우는 소년을 달래다", "324": "화려한 광고판", "325": "멈추라고 명령하다"};
+
+var modes=[["card","카드"],["listen","듣고 고르기"],["mean","뜻 퀴즈"],["spell","받아쓰기"],["kor","한글→영어"]];
+var mode="card",stage=document.getElementById("stage"),nav=document.getElementById("nav");
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var voices=[];function loadV(){try{voices=speechSynthesis.getVoices()}catch(e){}}
+if(window.speechSynthesis){loadV();speechSynthesis.onvoiceschanged=loadV}
+function say(txt,rate){var st=document.getElementById("st");
+if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){st.textContent="이 화면에서는 음성 기능을 지원하지 않아요. 링크를 크롬이나 사파리 브라우저에서 열어 보세요.";return}
+try{speechSynthesis.cancel();setTimeout(function(){var u=new SpeechSynthesisUtterance(txt);u.lang="en-US";u.rate=rate||0.9;loadV();var v=voices.filter(function(x){return /^en/i.test(x.lang)})[0];if(v)u.voice=v;u.onstart=function(){st.textContent=""};u.onerror=function(e){st.textContent="음성 재생 오류("+(e.error||"알 수 없음")+"). 크롬이나 사파리 브라우저에서 열어 보세요."};speechSynthesis.speak(u)},60)}catch(e){st.textContent="음성 재생에 실패했어요. 브라우저에서 열어 보세요."}}
+function esc(s){return s.replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function blank(w){return esc(w.s).replace(new RegExp(w.st+"\\w*","i"),"_____")}
+function drawNav(){nav.innerHTML="";var hb=document.createElement("button");hb.textContent="← 강 선택";hb.onclick=home;nav.appendChild(hb);modes.forEach(function(m){var b=document.createElement("button");b.textContent=m[1];b.setAttribute("aria-pressed",m[0]===mode);b.onclick=function(){mode=m[0];drawNav();start()};nav.appendChild(b)})}
+function start(){if(mode==="card")cards();else quiz(shuf(W))}
+
+/* cards */
+var deck,ci,flip,known={};
+function cards(){deck=shuf(W);ci=0;flip=false;drawCard()}
+function drawCard(){var w=deck[ci],k=Object.keys(known).length;
+var h='<div class="meta"><span>'+(ci+1)+' / '+deck.length+'</span><span>외움 '+k+'개</span></div><div class="bar"><i style="width:'+((ci+1)/deck.length*100)+'%"></i></div><div class="card" id="c" role="button" tabindex="0" aria-label="카드 뒤집기">';
+if(!flip){h+='<span class="pos">'+w.t+'</span><div class="phrase">'+esc(w.p)+'</div><p class="def">눌러서 뜻 보기</p>'}
+else{h+='<span class="pos">'+w.t+'</span><div class="phrase">'+esc(w.p)+'</div><p class="sen" style="font-weight:700">'+C[w.n]+'</p><div class="ko">'+w.ko+'</div><p class="def">'+esc(w.d)+'</p><p class="sen">'+esc(w.s)+'</p><p class="def">'+w.k+'</p>'+(w.y?'<p class="syn">비슷한 말: <b>'+esc(w.y)+'</b></p>':'')}
+h+='</div><div class="row"><button class="btn g" id="sp">🔊 단어</button><button class="btn g" id="ss">🔊 문장</button></div><div class="row"><button class="btn g" id="pv">이전</button><button class="btn g" id="kn">'+(known[w.n]?'외움 ✔':'외웠어요')+'</button><button class="btn p g" id="nx">다음</button></div>';
+stage.innerHTML=h;
+var c=document.getElementById("c");function tg(){flip=!flip;FX.flip();drawCard();if(flip)say(w.p)}
+c.onclick=tg;c.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tg()}};
+document.getElementById("sp").onclick=function(){say(w.p)};
+document.getElementById("ss").onclick=function(){say(w.s)};
+document.getElementById("pv").onclick=function(){ci=(ci-1+deck.length)%deck.length;flip=false;drawCard()};
+document.getElementById("nx").onclick=function(){ci=(ci+1)%deck.length;flip=false;drawCard()};
+document.getElementById("kn").onclick=function(){if(known[w.n])delete known[w.n];else known[w.n]=1;drawCard()}}
+
+/* quizzes */
+function diff(a,b){var x=a.toLowerCase(),y=b.toLowerCase(),n=x.length,m=y.length,d=[],i,j;for(i=0;i<=n;i++){d[i]=[];for(j=0;j<=m;j++)d[i][j]=0}
+for(i=1;i<=n;i++)for(j=1;j<=m;j++)d[i][j]=x[i-1]===y[j-1]?d[i-1][j-1]+1:Math.max(d[i-1][j],d[i][j-1]);
+var ok=[];i=n;j=m;while(i>0&&j>0){if(x[i-1]===y[j-1]){ok[i-1]=1;i--;j--}else if(d[i-1][j]>=d[i][j-1])i--;else j--}
+var h="";for(i=0;i<n;i++)h+=ok[i]?esc(a[i]):'<span style="color:var(--bad);text-decoration:underline">'+esc(a[i])+'</span>';
+var ms=m-d[n][m];if(ms>0)h+='<span style="color:var(--bad)">'+"_".repeat(ms)+'</span>';return h}
+function quiz(list){var i=0,score=0,streak=0,best=0,wrong=[];
+function q(){if(i>=list.length)return end();
+var w=list[i],h='<div class="meta"><span>'+(i+1)+' / '+list.length+'</span><span>점수 '+score+' · 연속 '+streak+'</span></div><div class="bar"><i style="width:'+(i/list.length*100)+'%"></i></div><div class="card">';
+if(mode==="listen"){h+='<p class="def">들려주는 표현의 뜻은?</p><div class="row"><button class="btn p" id="rp">🔊 다시 듣기</button></div>'}
+if(mode==="mean"){h+='<p class="def">이 뜻에 맞는 표현은?</p><div class="ko">'+w.ko+'</div><p class="def">'+esc(w.d)+'</p>'}
+if(mode==="spell"||mode==="kor"){h+=(mode==="kor"?'<p class="def">이 뜻의 영어 단어를 쓰세요</p><div class="ko">'+w.ko+'</div>':'<p class="def">듣고 빈칸의 단어를 쓰세요 ('+w.ko+')</p><p class="sen">'+blank(w)+'</p><div class="row"><button class="btn p" id="rp">🔊 문장 듣기</button><button class="btn" id="rw">🔊 단어만</button></div>')+'<input type="text" id="ans" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="정답 입력"><div class="row"><button class="btn p g" id="go">확인</button><button class="btn g" id="hn">💡 힌트 보기</button></div><div class="fb" id="ht" style="font-size:22px;letter-spacing:3px"></div>'}
+else{h+='<div class="opts" id="o"></div>'}
+h+='<div class="fb" id="fb" aria-live="polite"></div></div>';stage.innerHTML=h;
+var done=false;
+var tries=0;function miss(){tries++;if(tries===1){streak=0;wrong.push(w)}}function finish(ok){if(done)return;done=true;if(ok&&tries===0){score++;streak++;if(streak>best)best=streak}
+FX.right(ok&&tries===0?streak:0);
+document.getElementById("fb").innerHTML=(ok?'<span style="color:var(--ok)">정답! </span>':'<span style="color:var(--bad)">오답. </span>')+esc(w.p)+' = '+C[w.n]+' ('+w.ko+')<div class="def">'+esc(w.s)+'<br>'+w.k+'</div><div class="row"><button class="btn p g" id="nq">다음</button></div>';
+setTimeout(function(){say(w.p)},450);document.getElementById("nq").onclick=function(){i++;q()};document.getElementById("nq").focus()}
+if(mode==="spell"||mode==="kor"){var inp=document.getElementById("ans");var hl=0;document.getElementById("hn").onclick=function(){if(done)return;hl++;if(hl===1)miss();var tot=w.w.replace(/ /g,"").length,n=Math.min(hl-1,tot-1),c=0,t=w.w.split("").map(function(ch){if(ch===" ")return"\u00a0\u00a0";c++;return c<=n?ch:"_"}).join(" ");document.getElementById("ht").textContent=t+"  ("+tot+"글자)";inp.focus()};
+var chk=function(){if(done)return;var v=inp.value.trim();if(!v){document.getElementById("fb").innerHTML='<span style="color:var(--bad)">단어를 입력하세요.</span>';return}var lv=v.toLowerCase(),okw=[w.w].concat(mode==="kor"?[w.p].concat(w.y?[w.y]:[]):[]);if(okw.some(function(a){return a.toLowerCase()===lv}))return finish(true);var tg=okw.filter(function(a){return a[0].toLowerCase()===lv[0]})[0]||w.w;miss();FX.wrong();document.getElementById("fb").innerHTML='<span style="color:var(--bad)">틀렸어요! 빨간 글자를 고쳐서 다시 써 보세요. 맞혀야 다음으로 넘어가요.</span><div class="big" style="font-size:30px;letter-spacing:1px">'+diff(v,tg)+'</div>';inp.focus();inp.select()};
+document.getElementById("go").onclick=chk;inp.onkeydown=function(e){if(e.key==="Enter")chk()};inp.addEventListener("input",function(){FX.key()});
+var rp=document.getElementById("rp"),rw=document.getElementById("rw");if(rp)rp.onclick=function(){say(w.s)};if(rw)rw.onclick=function(){say(w.w)};
+if(mode==="spell")say(w.s);inp.focus()}
+else{var pool=shuf(W.filter(function(x){return x.n!==w.n&&x.ko!==w.ko})).slice(0,3).concat([w]);pool=shuf(pool);var o=document.getElementById("o");
+pool.forEach(function(x){var b=document.createElement("button");b.className="opt";b.textContent=mode==="mean"?x.p:x.ko;
+b.onclick=function(){if(done||b.disabled)return;if(x.n===w.n){b.className="opt ok";finish(true)}else{b.className="opt bad";b.disabled=true;miss();FX.wrong();document.getElementById("fb").innerHTML='<span style="color:var(--bad)">틀렸어요! 다시 골라 보세요. 맞혀야 다음으로 넘어가요.</span>';}};o.appendChild(b)});
+if(mode==="listen"){document.getElementById("rp").onclick=function(){say(w.p)};say(w.p)}}}
+function end(){var h='<div class="card"><p class="def">결과</p><div class="big">'+score+' / '+list.length+'</div><p class="def">최고 연속 정답 '+best+'</p>';
+if(wrong.length){h+='<p class="def">틀린 단어</p><ul>'+wrong.map(function(w){return'<li><b>'+esc(w.p)+'</b> — '+w.ko+'</li>'}).join("")+'</ul>'}else h+='<p class="sen">전부 맞혔어요!</p>';
+h+='<div class="row">'+(wrong.length?'<button class="btn p g" id="rt">틀린 것만 다시</button>':'')+'<button class="btn g" id="ag">다시 시작</button></div></div>';stage.innerHTML=h;if(wrong.length)FX.done();else FX.perfect();
+var rt=document.getElementById("rt");if(rt)rt.onclick=function(){quiz(shuf(wrong))};document.getElementById("ag").onclick=start}
+q()}
+function home(){W=[];nav.innerHTML="";document.getElementById("h").textContent="단어 암기 게임";var h='<p class="def">공부할 강을 고르세요.</p><div class="opts">';Object.keys(L).forEach(function(k){h+='<button class="opt" data-k="'+k+'">'+LN[k]+' <span style="color:var(--sub);font-size:14px">('+L[k].length+'단어)</span></button>'});h+='<button class="opt" data-k="all">전체 복습 <span style="color:var(--sub);font-size:14px">('+all.length+'단어)</span></button></div>';stage.innerHTML=h;Array.prototype.forEach.call(stage.querySelectorAll(".opt"),function(b){b.onclick=function(){pick(b.getAttribute("data-k"))}})}
+function pick(k){W=k==="all"?all:L[k];mode="card";document.getElementById("h").textContent=k==="all"?"전체 복습":LN[k];drawNav();start()}
+home();
+</script>
+<script>
+/* 게임 요소: 공부 시간·경험치·계급·출석·골드·효과음 (설계는 DESIGN.md) */
+(function(){
+var SHEET_URL="https://script.google.com/macros/s/AKfycby-MlvQEAkkHHk98P9bN7VwSrYYF8VV_7M18qMJ_F6GraZVcEqKuAiJBN8gdT-PPw2pvw/exec";
+if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||location.protocol==="file:")SHEET_URL="";
+var KEY="vocab-game.v1",ATT=1200,WON=500;
+var TC=[["아이언","#c3c8d2","#4b505c"],["브론즈","#f0b27a","#7a4422"],["실버","#f2f6fb","#7d8a9c"],["골드","#ffe58a","#b87d00"],["플래티넘","#9ff7ea","#16857f"],["에메랄드","#8df5b4","#0b7040"],["다이아몬드","#c4dcff","#3563d0"],["오닉스","#d2b4ff","#3a1a70"],["마스터","#ffb0f2","#8a1a8f"],["레전드","#fff2a8","#e0452b"]],DIV=["III","II","I"];
+var G,canSave=true,tab="Learn",acc=0,lastAct=Date.now(),lastTick=Date.now(),CQ=[],dlgOn=false,shownStep=-1,now0=new Date(),calY=now0.getFullYear(),calM=now0.getMonth();
+function $(id){return document.getElementById(id)}
+
+/* 날짜·출석·연속 */
+function p2(n){return(n<10?"0":"")+n}
+function dk(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function prevK(k){var a=k.split("-");return dk(new Date(+a[0],+a[1]-1,+a[2]-1).getTime())}
+function att(k){var x=G.days[k];return!!x&&x.s>=ATT}
+function runBefore(k){var n=0;k=prevK(k);while(att(k)){n++;k=prevK(k)}return n}
+function mult(k){return Math.min(1+0.1*runBefore(k),2)}
+function streakNow(){var k=dk(Date.now());return att(k)?runBefore(k)+1:runBefore(k)}
+function earned(){var n=0;for(var k in G.days)if(att(k))n++;return n}
+function paidSum(){return G.paid.reduce(function(a,p){return a+p.g},0)}
+function totSec(){var s=0;for(var k in G.days)s+=G.days[k].s;return s}
+function won(n){return(n*WON).toLocaleString("ko-KR")+"원"}
+function fmtT(s,br){var m=Math.floor(s/60);if(m<60)return m+"분";var h=Math.floor(m/60),r=m%60;return h+"시간"+(r?(br?"<br>":" ")+r+"분":"")}
+
+/* 계급: 단계 k로 오르는 데 100+228×(k−1) XP, 25단계(레전드) 뒤로는 ★ */
+function needAt(k){return 100+228*k}
+function cumXP(s){return 100*s+114*s*(s-1)}
+function rankOf(xp){var k=0,r=xp;while(r>=needAt(k)){r-=needAt(k);k++}return{k:k,step:Math.min(k,25),stars:Math.max(0,k-25),cur:r,need:needAt(k)}}
+function tierOf(s){return s<24?Math.floor(s/3):s===24?8:9}
+function stepName(s){return s<24?TC[Math.floor(s/3)][0]+" "+DIV[s%3]:s===24?"마스터":"레전드"}
+function rankName(r){return stepName(r.step)+(r.stars?" ★"+r.stars:"")}
+function emb(step,w){var t=tierOf(step),c=TC[t],id="eg"+t,s='<svg width="'+w+'" height="'+w+'" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient></defs>';
+if(t>=3)s+='<path d="M24 36L2 24l8 26L0 62h24z M76 36l22-12-8 26 10 12H76z" fill="'+c[2]+'"/>';
+if(t>=6)s+='<path d="M30 70L12 94l30-12z M70 70l18 24-30-12z" fill="'+c[1]+'" opacity=".85"/>';
+if(t>=8)s+='<path d="M32 17l6-15 12 9 12-9 6 15z" fill="'+c[1]+'" stroke="'+c[2]+'" stroke-width="2"/>';
+s+='<polygon points="50,10 84,29 84,69 50,90 16,69 16,29" fill="url(#'+id+')" stroke="'+c[1]+'" stroke-width="3"/><polygon points="50,22 73,35 73,63 50,77 27,63 27,35" fill="'+c[2]+'" opacity=".6"/><polygon points="50,30 63,50 50,70 37,50" fill="'+c[1]+'"/><polygon points="50,30 63,50 50,50" fill="#fff" opacity=".45"/></svg>';
+return'<span class="emb'+(t===9?" legend":"")+'">'+s+'</span>'}
+
+/* 저장 */
+function norm(d){d=d&&d.days?d:{nick:"",days:{}};d.paid=d.paid||[];d.syn=d.syn||{};d.pq=d.pq||[];if(d.snd===undefined)d.snd=true;d.xp=0;for(var k in d.days)d.xp+=d.days[k].x||0;return d}
+function load(){var d=null;try{localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t");d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){canSave=false}G=norm(d)}
+function data(){var o={};for(var k in G)if(k!=="xp")o[k]=G[k];return o}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data()));canSave=true}catch(e){canSave=false}}
+
+/* 상단 상태줄 */
+function hud(){var r=rankOf(G.xp),k=dk(Date.now()),d=G.days[k],s=d?d.s:0,st=streakNow();
+if(r.k!==shownStep){shownStep=r.k;$("hEmb").innerHTML=emb(r.step,42)}
+$("hRank").textContent=rankName(r);$("hNick").textContent=G.nick;$("hGold").textContent=earned()-paidSum();
+$("hXp").style.width=(r.cur/r.need*100)+"%";$("hNext").innerHTML='다음 계급 <b>'+Math.ceil(r.need-r.cur)+'</b> XP';
+$("hTd").style.width=Math.min(s/ATT,1)*100+"%";$("hToday").innerHTML=s>=ATT?'오늘 <b>출석 완료</b>':'오늘 <b>'+Math.floor(s/60)+'</b> / 20분';
+$("hStreak").textContent=st?"🔥"+st+"일 ×"+mult(k).toFixed(1):""}
+
+/* 공부 시간: 학습 탭에서 강을 고른 상태, 화면이 보이고 마지막 조작 뒤 2분 안일 때만 */
+function studying(){return tab==="Learn"&&W.length>0&&!!G.nick&&!dlgOn}
+function accrue(dt){var k=dk(Date.now()),d=G.days[k]||(G.days[k]={s:0,x:0}),b=d.s,m=mult(k),r0=rankOf(G.xp).k,gx=dt/6*m;
+d.s+=dt;d.x+=gx;G.xp+=gx;acc+=dt;
+if(acc>=60){acc-=60;FX.xp();FX.float("+"+Math.round(10*m)+" XP","xp")}
+if(b<ATT&&d.s>=ATT)attendDone();
+var r1=rankOf(G.xp);if(r1.k>r0)rankUp(r1)}
+function tick(){var t=Date.now(),dt=Math.min((t-lastTick)/1000,5);lastTick=t;
+if(dt>0&&document.visibilityState==="visible"&&t-lastAct<=120000&&studying())accrue(dt);hud()}
+
+/* 대화 상자와 축하 연출 대기열 */
+function openDlg(html,fn){$("box").innerHTML=html;$("dlg").hidden=false;dlgOn=true;if(fn)fn()}
+function closeDlg(){$("dlg").hidden=true;dlgOn=false;lastAct=Date.now();if(CQ.length)setTimeout(nextC,300)}
+function celebrate(fn){CQ.push(fn);if(!dlgOn)nextC()}
+function nextC(){if(dlgOn)return;var f=CQ.shift();if(f)f()}
+function okBtn(t){return'<div class="row"><button class="btn p g" id="dOk">'+t+'</button></div>'}
+function bad(id,msg){$(id).innerHTML='<span style="color:var(--bad)">'+msg+'</span>';FX.wrong()}
+function rankUp(r){celebrate(function(){var nx=r.step<25?stepName(r.step+1):"레전드 ★"+(r.stars+1);
+openDlg('<div class="rays">'+emb(r.step,140)+'</div><h2 class="disp" style="color:var(--gold)">'+(r.stars?"별 획득!":"승급!")+'</h2><p class="disp" style="font-size:26px;margin:0">'+rankName(r)+'</p><p class="def">다음 목표: '+nx+'</p>'+okBtn("좋아!"),function(){$("dOk").onclick=closeDlg});
+FX.fanfare();FX.confetti(160);FX.vib([80,40,80,40,220])})}
+function attendDone(){celebrate(function(){var st=streakNow();
+openDlg('<div class="rays"><span class="coin big-coin"></span></div><h2 class="disp" style="color:var(--gold)">출석 완료!</h2><p style="font-size:20px;margin:4px 0"><b>+1 골드</b> ('+won(1)+')</p><p class="def">🔥 '+st+'일 연속 · 내일은 경험치 ×'+Math.min(1+0.1*st,2).toFixed(1)+'</p>'+okBtn("받기!"),function(){$("dOk").onclick=closeDlg});
+FX.coins();FX.fanfare();FX.confetti(120,["#ffc83d","#ffe58a","#fff6c4","#ff8a3d"]);FX.vib([60,40,60,40,160]);sync(true)})}
+function toast(m){var d=document.createElement("div");d.className="tst";d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},2700)}
+
+/* 닉네임 */
+function nickDlg(first){openDlg('<h2 class="disp">'+(first?"환영해요!":"닉네임 바꾸기")+'</h2><p class="def">'+(first?"게임에서 쓸 닉네임을 정하세요.":"새 닉네임을 입력하세요.")+'</p><input type="text" id="nkIn" maxlength="12" autocomplete="off" aria-label="닉네임" placeholder="2~12자"><p class="fb" id="nkFb"></p><div class="row">'+(first?"":'<button class="btn g" id="nkNo">취소</button>')+'<button class="btn p g" id="nkOk">'+(first?"시작하기":"바꾸기")+'</button></div>',function(){
+var i=$("nkIn");i.value=G.nick;i.focus();i.addEventListener("input",function(){FX.key()});
+function ok(){var v=i.value.trim();if(v.length<2)return bad("nkFb","2~12자로 정해 주세요.");G.nick=v;save();closeDlg();hud();if(tab==="Rank")renderRank();
+if(first){FX.fanfare();FX.confetti(100);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}setTimeout(tipDlg,600)}}
+$("nkOk").onclick=ok;i.onkeydown=function(e){if(e.key==="Enter")ok()};if(!first)$("nkNo").onclick=closeDlg})}
+function tipDlg(){if(G.tip)return;openDlg('<h2 class="disp">기록 지키기</h2><p style="text-align:left">계급과 골드 기록은 이 폰의 크롬에 저장돼요. 크롬 오른쪽 위 <b>⋮</b> 메뉴에서 <b>홈 화면에 추가</b>를 눌러 두면 기록이 더 안전하게 남아요.</p><p class="def" style="text-align:left">크롬의 "인터넷 사용 기록 삭제"에서 "쿠키 및 사이트 데이터"를 지우면 기록이 사라지니 조심하세요.</p>'+okBtn("알겠어요"),function(){$("dOk").onclick=function(){G.tip=true;save();closeDlg()}})}
+
+/* 탭 */
+function setTab(t){tab=t;["Learn","Cal","Rank"].forEach(function(x){$("t"+x).hidden=x!==t});Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){b.setAttribute("aria-selected",b.getAttribute("data-t")===t)});if(t==="Cal")renderCal();if(t==="Rank")renderRank();window.scrollTo(0,0)}
+
+/* 달력 */
+function renderCal(){var y=calY,m=calM,first=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),td=dk(Date.now()),tot=0,ad=0,h,i,k,d,s,a;
+for(i=1;i<=nd;i++){d=G.days[y+"-"+p2(m+1)+"-"+p2(i)];if(d){tot+=d.s;if(d.s>=ATT)ad++}}
+h='<div class="calhd"><button class="ib" id="cPv" aria-label="이전 달">‹</button><b class="disp">'+y+'년 '+(m+1)+'월</b><button class="ib" id="cNx" aria-label="다음 달">›</button></div><div class="calsum"><div>공부 시간<b>'+fmtT(tot)+'</b></div><div>출석<b>'+ad+'일</b></div><div>받은 골드<b>'+ad+'</b></div></div><div class="cal">'+["일","월","화","수","목","금","토"].map(function(w){return'<div class="wd">'+w+'</div>'}).join("");
+for(i=0;i<first;i++)h+='<div></div>';
+for(i=1;i<=nd;i++){k=y+"-"+p2(m+1)+"-"+p2(i);d=G.days[k];s=d?d.s:0;a=s>=ATT;
+h+='<div class="d'+(a?" att":"")+(k===td?" td":"")+((first+i-1)%7===0?" sun":"")+'"><div class="n">'+i+'</div>'+(s>=60?'<div class="t">'+fmtT(s,true)+'</div>':"")+(a?'<span class="coin"></span>':"")+(s>0&&!a?'<i class="pb" style="width:'+(s/ATT*100)+'%"></i>':"")+'</div>'}
+h+='</div><p class="hint">하루 20분 이상 공부하면 출석이 되고 1골드('+won(1)+')를 받아요. 공부 시간은 학습 탭에서 강을 고른 뒤에만 세고, 2분 동안 아무것도 누르지 않으면 멈춰요.</p>';
+$("tCal").innerHTML=h;$("cPv").onclick=function(){if(--calM<0){calM=11;calY--}renderCal()};$("cNx").onclick=function(){if(++calM>11){calM=0;calY++}renderCal()}}
+
+/* 랭크 */
+function stat(l,v){return'<div class="stat"><div class="l">'+l+'</div><div class="v disp">'+v+'</div></div>'}
+function ladder(r){var cur=tierOf(r.step),h="",i,s0;for(i=TC.length-1;i>=0;i--){s0=i<8?i*3:i===8?24:25;h+='<div class="r '+(i<cur?"done":i===cur?"now":"lock")+'">'+emb(s0,34)+'<span class="disp">'+TC[i][0]+'</span><span class="x">'+(i<cur?"달성 ✔":i===cur?"지금 여기":cumXP(s0).toLocaleString("ko-KR")+" XP")+'</span></div>'}return h}
+function renderRank(){var r=rankOf(G.xp),e=earned(),pd=paidSum(),k=dk(Date.now());
+$("tRank").innerHTML='<div class="panel hero">'+emb(r.step,120)+'<div class="rn disp">'+rankName(r)+'</div><div class="nk" style="font-size:15px;margin-top:4px">'+esc(G.nick)+' <button class="btn" id="rkNick" style="padding:4px 10px;font-size:13px">닉네임 변경</button></div><div class="brow" style="margin-top:14px"><div class="xpbar" style="height:12px"><i style="width:'+(r.cur/r.need*100)+'%"></i></div></div><p class="def">'+Math.floor(r.cur).toLocaleString("ko-KR")+' / '+r.need.toLocaleString("ko-KR")+' XP · 다음: '+(r.step<25?stepName(r.step+1):"★"+(r.stars+1))+'</p></div>'
++'<div class="stats">'+stat("공부한 시간",fmtT(totSec()))+stat("연속 출석","🔥 "+streakNow()+"일")+stat("출석한 날",e+"일")+stat("경험치 배율","×"+mult(k).toFixed(1))+'</div>'
++'<div class="panel"><div class="hrow"><span class="coin" style="width:44px;height:44px"></span><div style="flex:1"><div class="def" style="margin:0">남은 골드</div><div class="disp" style="font-size:28px;color:var(--gold)">'+(e-pd)+'골드 <span style="font-size:16px;color:var(--ink)">= '+won(e-pd)+'</span></div></div></div><p class="def">지금까지 받은 용돈: '+won(pd)+' ('+pd+'골드)</p><div class="row"><button class="btn p g" id="rkPay">용돈 받기</button></div></div>'
++'<div class="panel"><p class="def" style="margin-top:0">계급 로드맵</p><div class="lad">'+ladder(r)+'</div></div>'
++'<div class="panel"><p class="def" style="margin-top:0">기록 백업</p><div class="row"><button class="btn g" id="bkOut">백업 보내기</button><button class="btn g" id="bkIn">불러오기</button></div><p class="hint">'+(canSave?"기록은 이 폰의 크롬에 저장되고 구글 시트로도 보내요.":"⚠ 이 브라우저에서는 기록이 저장되지 않아요. 시크릿 탭이면 일반 탭으로 열어 주세요.")+(G.lastSync?" 마지막 시트 전송: "+new Date(G.lastSync).toLocaleString("ko-KR"):"")+'</p></div>';
+$("rkNick").onclick=function(){nickDlg(false)};$("rkPay").onclick=payDlg;$("bkOut").onclick=bkOut;$("bkIn").onclick=bkIn}
+
+/* 용돈 정산: 보호자 암호 4자리 */
+function hashPin(p){if(!(window.crypto&&crypto.subtle&&window.TextEncoder))return Promise.resolve("plain:"+p);return crypto.subtle.digest("SHA-256",new TextEncoder().encode("vocab-game:"+p)).then(function(h){return Array.prototype.map.call(new Uint8Array(h),function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}
+function payDlg(){var left=earned()-paidSum();
+if(left<=0)return openDlg('<h2 class="disp">받을 골드가 없어요</h2><p class="def">하루 20분 이상 공부하면 1골드를 받아요.</p>'+okBtn("확인"),function(){$("dOk").onclick=closeDlg});
+if(!G.pin)return pinSetDlg();
+openDlg('<h2 class="disp">용돈 받기</h2><p class="def">보호자 확인이 필요해요.</p><input type="password" inputmode="numeric" maxlength="4" id="pIn" placeholder="보호자 암호 4자리" aria-label="보호자 암호"><p class="def">줄 골드 (최대 '+left+')</p><div class="row" style="justify-content:center;align-items:center"><button class="btn" id="gM" aria-label="줄이기">−</button><b class="disp" id="gN" style="font-size:32px;min-width:64px"></b><button class="btn" id="gP" aria-label="늘리기">+</button></div><p class="def" id="gW"></p><p class="fb" id="pFb"></p><div class="row"><button class="btn g" id="pNo">취소</button><button class="btn p g" id="pOk">지급 기록</button></div>',function(){
+var n=left;function upd(){$("gN").textContent=n;$("gW").textContent="= "+won(n)}upd();
+$("gM").onclick=function(){if(n>1){n--;upd()}};$("gP").onclick=function(){if(n<left){n++;upd()}};$("pNo").onclick=closeDlg;$("pIn").addEventListener("input",function(){FX.key()});
+$("pOk").onclick=function(){hashPin($("pIn").value).then(function(h){if(h!==G.pin){bad("pFb","암호가 달라요.");return}var t=Date.now();G.paid.push({t:t,d:dk(t),g:n});G.pq.push({gold:n,paid:paidSum(),phoneTime:t});save();flushPay();closeDlg();FX.coins();FX.vib([40,30,40]);toast(won(n)+" 지급을 기록했어요");hud();renderRank()})}})}
+function pinSetDlg(){openDlg('<h2 class="disp">보호자 암호 만들기</h2><p class="def">용돈을 줄 때 쓸 숫자 4자리를 보호자가 정해 주세요.</p><input type="password" inputmode="numeric" maxlength="4" id="p1" placeholder="암호 4자리" aria-label="새 암호"><input type="password" inputmode="numeric" maxlength="4" id="p2" placeholder="한 번 더" aria-label="새 암호 확인"><p class="fb" id="pFb"></p><div class="row"><button class="btn g" id="pNo">취소</button><button class="btn p g" id="pOk">저장</button></div>',function(){
+$("pNo").onclick=closeDlg;$("pOk").onclick=function(){var a=$("p1").value,b=$("p2").value;if(!/^\d{4}$/.test(a))return bad("pFb","숫자 4자리로 정해 주세요.");if(a!==b)return bad("pFb","두 번 입력한 암호가 달라요.");hashPin(a).then(function(h){G.pin=h;save();closeDlg();setTimeout(payDlg,350)})}})}
+
+/* 백업 */
+function bkOut(){var c="VG1."+btoa(unescape(encodeURIComponent(JSON.stringify(data()))));
+if(navigator.share){navigator.share({title:"단어 게임 백업",text:c}).catch(function(){});return}
+openDlg('<h2 class="disp">백업 코드</h2><p class="def">아래 글자를 모두 복사해 보관하세요.</p><textarea id="bkT" rows="5" readonly></textarea>'+okBtn("닫기"),function(){$("bkT").value=c;$("bkT").select();try{navigator.clipboard.writeText(c)}catch(e){}$("dOk").onclick=closeDlg})}
+function bkIn(){openDlg('<h2 class="disp">백업 불러오기</h2><p class="def">백업 코드를 붙여 넣으세요. 지금 기록은 백업 내용으로 바뀌어요.</p><textarea id="bkT" rows="5" aria-label="백업 코드"></textarea><p class="fb" id="bkFb"></p><div class="row"><button class="btn g" id="bkNo">취소</button><button class="btn p g" id="bkOk">불러오기</button></div>',function(){
+$("bkNo").onclick=closeDlg;$("bkOk").onclick=function(){var o;try{o=JSON.parse(decodeURIComponent(escape(atob($("bkT").value.trim().replace(/^VG1\./,"")))));if(!o||!o.days)throw 0}catch(e){return bad("bkFb","코드가 올바르지 않아요.")}G=norm(o);save();shownStep=-1;closeDlg();hud();renderRank();toast("기록을 불러왔어요")}})}
+
+/* 구글 시트 전송 (Apps Script 웹 앱) */
+function send(body,ok){try{if(document.visibilityState==="hidden"&&navigator.sendBeacon){if(navigator.sendBeacon(SHEET_URL,new Blob([body],{type:"text/plain"})))ok();return}fetch(SHEET_URL,{method:"POST",mode:"no-cors",body:body,keepalive:true}).then(ok,function(){})}catch(e){}}
+function sync(force){if(!SHEET_URL||!G.nick)return;var t=Date.now();flushPay();if(!force&&t-(G.lastSync||0)<60000)return;
+var rows=[],k,m;for(k in G.days){m=Math.floor(G.days[k].s/60);if(G.syn[k]!==m)rows.push({date:k,min:m,att:att(k),xp:Math.round(G.days[k].x)})}
+if(!rows.length)return;rows.sort(function(a,b){return a.date<b.date?-1:1});rows=rows.slice(-14);
+send(JSON.stringify({type:"day",nick:G.nick,xp:Math.round(G.xp),rank:rankName(rankOf(G.xp)),earned:earned(),paid:paidSum(),phoneTime:t,rows:rows}),function(){rows.forEach(function(x){G.syn[x.date]=x.min});G.lastSync=t;save()})}
+function flushPay(){if(!SHEET_URL||!G.pq.length)return;var p=G.pq[0];send(JSON.stringify({type:"pay",nick:G.nick,gold:p.gold,paid:p.paid,phoneTime:p.phoneTime}),function(){if(G.pq[0]===p){G.pq.shift();save();flushPay()}})}
+
+/* 효과음(Web Audio 합성)·진동·화면 연출 */
+window.FX=(function(){var ac=null,out=null,nb=null,cv,cx,P=[],raf=0,RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+var SC=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760,2093,2349.32,2637.02,3135.96];
+function A(){if(!G||!G.snd)return null;try{if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();var cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.knee.value=6;cp.ratio.value=6;cp.attack.value=0.003;cp.release.value=0.2;out=ac.createGain();out.gain.value=1;out.connect(cp);cp.connect(ac.destination)}if(ac.state==="suspended")ac.resume();return ac}catch(e){return null}}
+function tone(f,t0,d,type,v,f2){var a=A();if(!a)return;var t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+0.03)}
+function noise(t0,d,v,ft,fq,q){var a=A();if(!a)return;if(!nb){nb=a.createBuffer(1,a.sampleRate,a.sampleRate);var x=nb.getChannelData(0);for(var i=0;i<x.length;i++)x[i]=Math.random()*2-1}var t=a.currentTime+t0,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nb;f.type=ft;f.frequency.value=fq;f.Q.value=q||1;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*0.4,d+0.05)}
+function brass(f,t0,d,v){var a=A();if(!a)return;var t=a.currentTime+t0,o=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain();o.type="sawtooth";o.frequency.value=f;lp.type="lowpass";lp.frequency.setValueAtTime(500,t);lp.frequency.exponentialRampToValueAtTime(3500,t+0.08);lp.frequency.exponentialRampToValueAtTime(1400,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.03);g.gain.setValueAtTime(v,t+d*0.7);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+d+0.05)}
+function vib(p){try{if(G.snd&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function anim(el,c){if(!el||RM)return;el.classList.remove("pop","shake");void el.offsetWidth;el.classList.add(c)}
+function float(txt,cls){var d=document.createElement("div");d.className="ft "+(cls||"");d.textContent=txt;document.body.appendChild(d);setTimeout(function(){d.remove()},1100)}
+function confetti(n,cols){if(RM)return;cols=cols||["#5b8cff","#a66bff","#ffc83d","#2fd27a","#ff5c6c","#7ee8ff"];if(!cv){cv=$("fxc");cx=cv.getContext("2d")}var dpr=window.devicePixelRatio||1,w=innerWidth,h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+for(var i=0;i<n;i++)P.push({x:w/2+(Math.random()-0.5)*60,y:h*0.38,vx:(Math.random()-0.5)*16,vy:-Math.random()*15-5,r:Math.random()*6+5,c:cols[i%cols.length],a:Math.random()*6.3,va:(Math.random()-0.5)*0.4,l:1});
+if(!raf)raf=requestAnimationFrame(step);
+function step(){cx.clearRect(0,0,w,h);P=P.filter(function(p){return p.l>0&&p.y<h+30});P.forEach(function(p){p.vy+=0.42;p.vx*=0.985;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;p.l-=0.007;cx.save();cx.globalAlpha=Math.min(1,p.l*2);cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()});raf=P.length?requestAnimationFrame(step):0}}
+function fanfare(){if(!A())return;brass(392,0,0.12,0.22);brass(392,0.13,0.12,0.22);brass(392,0.26,0.12,0.22);[261.63,329.63,392,523.25,659.25].forEach(function(f){brass(f,0.4,1.5,0.16)});tone(150,0.4,0.3,"sine",0.9,40);noise(0.4,1.6,0.28,"highpass",5500,0.5);[1046.5,1318.51,1567.98,2093].forEach(function(f,i){tone(f,0.55+i*0.07,0.3,"triangle",0.15)})}
+function combo(c){[523.25,659.25,783.99,1046.5,1318.51].forEach(function(f,i){tone(f,i*0.06,0.18,"triangle",0.28)});[1046.5,1318.51,1567.98].forEach(function(f){tone(f,0.32,0.6,"triangle",0.22);tone(f,0.32,0.5,"square",0.05)});tone(120,0.32,0.25,"sine",0.8,45);noise(0.32,0.9,0.22,"highpass",6000,0.5);vib([30,30,30,30,90]);float(c+" COMBO!","combo");confetti(80)}
+return{vib:vib,float:float,confetti:confetti,fanfare:fanfare,
+tap:function(){tone(520,0,0.045,"sine",0.16,260);noise(0,0.012,0.08,"highpass",5000)},
+key:function(){var r=Math.random();noise(0,0.018,0.3,"bandpass",3200+r*1800,1.2);tone(150+r*50,0,0.05,"sine",0.32,95);noise(0.003,0.035,0.1,"lowpass",800,0.7);vib(5)},
+flip:function(){noise(0,0.16,0.18,"bandpass",900,0.8);noise(0.04,0.12,0.12,"bandpass",2200,0.8)},
+right:function(c){var i=Math.min(Math.max(c,1)-1,11);tone(SC[i],0,0.14,"triangle",0.38);tone(SC[i+2],0.085,0.4,"triangle",0.42);tone(SC[i+2]*2,0.085,0.3,"sine",0.12);vib([18,40,18]);anim(stage.querySelector(".card"),"pop");
+if(c>=5&&c%5===0)combo(c);else float(c>=2?c+" COMBO":"정답!")},
+wrong:function(){tone(310,0,0.16,"square",0.1,150);tone(200,0,0.2,"sine",0.28,100);vib(70);anim(document.querySelector(dlgOn?"#box":"#stage .card"),"shake")},
+coins:function(){for(var i=0;i<14;i++){var f=1800+Math.random()*1600,t=i*0.055+Math.random()*0.02;tone(f,t,0.12,"square",0.06);tone(f*1.5,t+0.03,0.18,"sine",0.1)}},
+xp:function(){tone(880,0,0.07,"sine",0.14,1320);tone(1320,0.06,0.1,"sine",0.1)},
+perfect:function(){fanfare();confetti(200);vib([60,40,60,40,200])},
+done:function(){tone(523.25,0,0.12,"triangle",0.3);tone(659.25,0.1,0.12,"triangle",0.3);tone(783.99,0.2,0.3,"triangle",0.32)}}})();
+
+/* 시작 */
+load();hud();
+Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){b.onclick=function(){setTab(b.getAttribute("data-t"))}});
+var sb=$("sndBtn");sb.textContent=G.snd?"🔊":"🔇";sb.onclick=function(){G.snd=!G.snd;save();sb.textContent=G.snd?"🔊":"🔇";toast(G.snd?"효과음·진동 켬":"효과음·진동 끔 (영어 발음은 그대로)")};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button");if(b&&!b.classList.contains("opt")&&b.id!=="go")FX.tap()},true);
+["pointerdown","keydown","input","touchstart"].forEach(function(ev){document.addEventListener(ev,function(){lastAct=Date.now()},{capture:true,passive:true})});
+document.addEventListener("visibilitychange",function(){lastTick=Date.now();if(document.visibilityState==="hidden"){save();sync(true)}});
+window.addEventListener("pagehide",function(){save();sync(true)});
+setInterval(tick,1000);setInterval(function(){save();sync(false)},15000);
+if(!G.nick)nickDlg(true);else sync(true);
+})();
+</script>
+</body>
+</html>
