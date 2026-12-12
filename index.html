@@ -222,7 +222,8 @@ loadWords();
 (function(){
 var SHEET_URL="https://script.google.com/macros/s/AKfycby-MlvQEAkkHHk98P9bN7VwSrYYF8VV_7M18qMJ_F6GraZVcEqKuAiJBN8gdT-PPw2pvw/exec";
 if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||location.protocol==="file:")SHEET_URL="";
-var KEY="vocab-game.v1",ATT=1200,WON=500;
+var KEY="vocab-game.v1",ATT=1200,WON=500,CHECK=/(^|[?&])check(=|&|$)/.test(location.search);
+function newId(){var a=new Uint8Array(6);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<6;i++)a[i]=Math.random()*256}return Array.prototype.map.call(a,function(x){return(x+256).toString(16).slice(1)}).join("")}
 var TC=[["아이언","#c3c8d2","#4b505c"],["브론즈","#f0b27a","#7a4422"],["실버","#f2f6fb","#7d8a9c"],["골드","#ffe58a","#b87d00"],["플래티넘","#9ff7ea","#16857f"],["에메랄드","#8df5b4","#0b7040"],["다이아몬드","#c4dcff","#3563d0"],["오닉스","#d2b4ff","#3a1a70"],["마스터","#ffb0f2","#8a1a8f"],["레전드","#fff2a8","#e0452b"]],DIV=["III","II","I"];
 var G,canSave=true,tab="Learn",acc=0,lastAct=Date.now(),lastTick=Date.now(),CQ=[],dlgOn=false,shownStep=-1,now0=new Date(),calY=now0.getFullYear(),calM=now0.getMonth();
 function $(id){return document.getElementById(id)}
@@ -256,10 +257,10 @@ s+='<polygon points="50,10 84,29 84,69 50,90 16,69 16,29" fill="url(#'+id+')" st
 return'<span class="emb'+(t===9?" legend":"")+'">'+s+'</span>'}
 
 /* 저장 */
-function norm(d){d=d&&d.days?d:{nick:"",days:{}};d.paid=d.paid||[];d.syn=d.syn||{};d.pq=d.pq||[];if(d.snd===undefined)d.snd=true;d.xp=0;for(var k in d.days)d.xp+=d.days[k].x||0;return d}
-function load(){var d=null;try{localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t");d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){canSave=false}G=norm(d)}
+function norm(d){d=d&&d.days?d:{nick:"",days:{}};d.paid=d.paid||[];d.syn=d.syn||{};d.pq=d.pq||[];if(!d.dev){d.dev=newId();d.syn={}}if(d.snd===undefined)d.snd=true;d.xp=0;for(var k in d.days)d.xp+=d.days[k].x||0;return d}
+function load(){if(CHECK){canSave=false;G=norm({nick:"확인 모드",days:{},snd:true});return}var d=null;try{localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t");d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){canSave=false}G=norm(d)}
 function data(){var o={};for(var k in G)if(k!=="xp")o[k]=G[k];return o}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data()));canSave=true}catch(e){canSave=false}}
+function save(){if(CHECK)return;try{localStorage.setItem(KEY,JSON.stringify(data()));canSave=true}catch(e){canSave=false}}
 
 /* 상단 상태줄 */
 function hud(){var r=rankOf(G.xp),k=dk(Date.now()),d=G.days[k],s=d?d.s:0,st=streakNow();
@@ -270,7 +271,7 @@ $("hTd").style.width=Math.min(s/ATT,1)*100+"%";$("hToday").innerHTML=s>=ATT?'오
 $("hStreak").textContent=st?"🔥"+st+"일 ×"+mult(k).toFixed(1):""}
 
 /* 공부 시간: 학습 탭에서 강을 고른 상태, 화면이 보이고 마지막 조작 뒤 2분 안일 때만 */
-function studying(){return tab==="Learn"&&W.length>0&&!!G.nick&&!dlgOn}
+function studying(){return !CHECK&&tab==="Learn"&&W.length>0&&!!G.nick&&!dlgOn}
 function accrue(dt){var k=dk(Date.now()),d=G.days[k]||(G.days[k]={s:0,x:0}),b=d.s,m=mult(k),r0=rankOf(G.xp).k,gx=dt/6*m;
 d.s+=dt;d.x+=gx;G.xp+=gx;acc+=dt;
 if(acc>=60){acc-=60;FX.xp();FX.float("+"+Math.round(10*m)+" XP","xp")}
@@ -347,11 +348,11 @@ $("bkNo").onclick=closeDlg;$("bkOk").onclick=function(){var o;try{o=JSON.parse(d
 
 /* 구글 시트 전송 (Apps Script 웹 앱) */
 function send(body,ok){try{if(document.visibilityState==="hidden"&&navigator.sendBeacon){if(navigator.sendBeacon(SHEET_URL,new Blob([body],{type:"text/plain"})))ok();return}fetch(SHEET_URL,{method:"POST",mode:"no-cors",body:body,keepalive:true}).then(ok,function(){})}catch(e){}}
-function sync(force){if(!SHEET_URL||!G.nick)return;var t=Date.now();flushPay();if(!force&&t-(G.lastSync||0)<60000)return;
+function sync(force){if(!SHEET_URL||!G.nick||CHECK)return;var t=Date.now();flushPay();if(!force&&t-(G.lastSync||0)<60000)return;
 var rows=[],k,m;for(k in G.days){m=Math.floor(G.days[k].s/60);if(G.syn[k]!==m)rows.push({date:k,min:m,att:att(k),xp:Math.round(G.days[k].x)})}
 if(!rows.length)return;rows.sort(function(a,b){return a.date<b.date?-1:1});rows=rows.slice(-14);
-send(JSON.stringify({type:"day",nick:G.nick,xp:Math.round(G.xp),rank:rankName(rankOf(G.xp)),earned:earned(),paid:paidSum(),phoneTime:t,rows:rows}),function(){rows.forEach(function(x){G.syn[x.date]=x.min});G.lastSync=t;save()})}
-function flushPay(){if(!SHEET_URL||!G.pq.length)return;var p=G.pq[0];send(JSON.stringify({type:"pay",nick:G.nick,gold:p.gold,paid:p.paid,phoneTime:p.phoneTime}),function(){if(G.pq[0]===p){G.pq.shift();save();flushPay()}})}
+send(JSON.stringify({type:"day",dev:G.dev,nick:G.nick,xp:Math.round(G.xp),rank:rankName(rankOf(G.xp)),earned:earned(),paid:paidSum(),phoneTime:t,rows:rows}),function(){rows.forEach(function(x){G.syn[x.date]=x.min});G.lastSync=t;save()})}
+function flushPay(){if(!SHEET_URL||!G.pq.length||CHECK)return;var p=G.pq[0];send(JSON.stringify({type:"pay",dev:G.dev,nick:G.nick,gold:p.gold,paid:p.paid,phoneTime:p.phoneTime}),function(){if(G.pq[0]===p){G.pq.shift();save();flushPay()}})}
 
 /* 효과음(Web Audio 합성)·진동·화면 연출 */
 window.FX=(function(){var ac=null,out=null,nb=null,cv,cx,P=[],raf=0,RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -390,7 +391,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 document.addEventListener("visibilitychange",function(){lastTick=Date.now();if(document.visibilityState==="hidden"){save();sync(true)}});
 window.addEventListener("pagehide",function(){save();sync(true)});
 setInterval(tick,1000);setInterval(function(){save();sync(false)},15000);
-if(!G.nick)nickDlg(true);else sync(true);
+if(CHECK)toast("확인 모드: 공부 시간과 기록이 남지 않아요");else if(!G.nick)nickDlg(true);else sync(true);
 })();
 </script>
 </body>
