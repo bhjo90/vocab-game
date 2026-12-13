@@ -59,6 +59,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .xpbar{flex:1;height:8px;background:var(--bar);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5b8cff,#a66bff);transition:width .4s}
 .xpbar.td i{background:linear-gradient(90deg,#ffc83d,#ff8a3d)}
+.xpbar.td{position:relative}.xpbar.td .mk{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);opacity:.8}
 .brow .lb{min-width:104px}
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0d1328f2;border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))}
 #tabs button{background:none;border:0;color:var(--sub);font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:16px;cursor:pointer}
@@ -124,7 +125,7 @@ textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(-
 <header id="hud"><div>
 <div class="hrow"><span id="hEmb"></span><div class="hmid"><div class="rk disp" id="hRank"></div><div class="nk" id="hNick"></div></div><div class="gold"><span class="coin"></span><span id="hGold">0</span></div><button class="ib" id="sndBtn" aria-label="효과음 켜기/끄기">🔊</button></div>
 <div class="brow"><span class="lb" id="hNext"></span><div class="xpbar"><i id="hXp"></i></div></div>
-<div class="brow"><span class="lb" id="hToday"></span><div class="xpbar td"><i id="hTd"></i></div><span id="hStreak"></span></div>
+<div class="brow"><span class="lb" id="hToday"></span><div class="xpbar td"><i id="hTd"></i><b class="mk" style="left:33.3%"></b></div><span id="hStreak"></span></div>
 </div></header>
 <main>
 <section id="tLearn">
@@ -222,7 +223,7 @@ loadWords();
 (function(){
 var SHEET_URL="https://script.google.com/macros/s/AKfycby-MlvQEAkkHHk98P9bN7VwSrYYF8VV_7M18qMJ_F6GraZVcEqKuAiJBN8gdT-PPw2pvw/exec";
 if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||location.protocol==="file:")SHEET_URL="";
-var KEY="vocab-game.v1",ATT=1200,WON=500,CHECK=/(^|[?&])check(=|&|$)/.test(location.search);
+var KEY="vocab-game.v1",ATT=1200,GOAL=3600,WON=500,CHECK=/(^|[?&])check(=|&|$)/.test(location.search);
 function newId(){var a=new Uint8Array(6);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<6;i++)a[i]=Math.random()*256}return Array.prototype.map.call(a,function(x){return(x+256).toString(16).slice(1)}).join("")}
 var TC=[["아이언","#c3c8d2","#4b505c"],["브론즈","#f0b27a","#7a4422"],["실버","#f2f6fb","#7d8a9c"],["골드","#ffe58a","#b87d00"],["플래티넘","#9ff7ea","#16857f"],["에메랄드","#8df5b4","#0b7040"],["다이아몬드","#c4dcff","#3563d0"],["오닉스","#d2b4ff","#3a1a70"],["마스터","#ffb0f2","#8a1a8f"],["레전드","#fff2a8","#e0452b"]],DIV=["III","II","I"];
 var G,canSave=true,tab="Learn",acc=0,lastAct=Date.now(),lastTick=Date.now(),CQ=[],dlgOn=false,shownStep=-1,now0=new Date(),calY=now0.getFullYear(),calM=now0.getMonth();
@@ -236,7 +237,17 @@ function att(k){var x=G.days[k];return!!x&&x.s>=ATT}
 function runBefore(k){var n=0;k=prevK(k);while(att(k)){n++;k=prevK(k)}return n}
 function mult(k){return Math.min(1+0.1*runBefore(k),2)}
 function streakNow(){var k=dk(Date.now());return att(k)?runBefore(k)+1:runBefore(k)}
-function earned(){var n=0;for(var k in G.days)if(att(k))n++;return n}
+function attDays(){var n=0;for(var k in G.days)if(att(k))n++;return n}
+/* 보너스(2026-12-13 사용자 결정): 달력 한 줄(일~토)에 6일 이상 출석하면 다음 일요일에 +2골드, 한 달 모든 날 출석하면 그 달 마지막 날에 +4골드 */
+function kd(k){var a=k.split("-");return new Date(+a[0],+a[1]-1,+a[2])}
+function bonuses(){var B=[],seen={},td=dk(Date.now()),k,d,y,m,e,s,i,n,nd,id;
+for(k in G.days){if(!att(k))continue;d=kd(k);y=d.getFullYear();m=d.getMonth();e=d.getDate()-d.getDay()+7;
+s=dk(new Date(y,m,e).getTime());id="w"+s;
+if(!seen[id]){seen[id]=1;for(n=0,i=1;i<=7;i++)if(att(dk(new Date(y,m,e-i).getTime())))n++;if(n>=6&&s<=td)B.push({id:id,d:s,g:2})}
+id="m"+k.slice(0,7);
+if(!seen[id]){seen[id]=1;nd=new Date(y,m+1,0).getDate();for(n=0,i=1;i<=nd;i++)if(att(dk(new Date(y,m,i).getTime())))n++;if(n===nd)B.push({id:id,d:k.slice(0,8)+p2(nd),g:4})}}
+return B}
+function earned(){return attDays()+bonuses().reduce(function(a,b){return a+b.g},0)}
 function paidSum(){return G.paid.reduce(function(a,p){return a+p.g},0)}
 function totSec(){var s=0;for(var k in G.days)s+=G.days[k].s;return s}
 function won(n){return(n*WON).toLocaleString("ko-KR")+"원"}
@@ -257,7 +268,7 @@ s+='<polygon points="50,10 84,29 84,69 50,90 16,69 16,29" fill="url(#'+id+')" st
 return'<span class="emb'+(t===9?" legend":"")+'">'+s+'</span>'}
 
 /* 저장 */
-function norm(d){d=d&&d.days?d:{nick:"",days:{}};d.paid=d.paid||[];d.syn=d.syn||{};d.pq=d.pq||[];if(!d.dev){d.dev=newId();d.syn={}}if(d.snd===undefined)d.snd=true;d.xp=0;for(var k in d.days)d.xp+=d.days[k].x||0;return d}
+function norm(d){d=d&&d.days?d:{nick:"",days:{}};d.paid=d.paid||[];d.syn=d.syn||{};d.pq=d.pq||[];d.bs=d.bs||{};if(!d.dev){d.dev=newId();d.syn={}}if(d.snd===undefined)d.snd=true;d.xp=0;for(var k in d.days)d.xp+=d.days[k].x||0;return d}
 function load(){if(CHECK){canSave=false;G=norm({nick:"확인 모드",days:{},snd:true});return}var d=null;try{localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t");d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){canSave=false}G=norm(d)}
 function data(){var o={};for(var k in G)if(k!=="xp")o[k]=G[k];return o}
 function save(){if(CHECK)return;try{localStorage.setItem(KEY,JSON.stringify(data()));canSave=true}catch(e){canSave=false}}
@@ -267,7 +278,7 @@ function hud(){var r=rankOf(G.xp),k=dk(Date.now()),d=G.days[k],s=d?d.s:0,st=stre
 if(r.k!==shownStep){shownStep=r.k;$("hEmb").innerHTML=emb(r.step,42)}
 $("hRank").textContent=rankName(r);$("hNick").textContent=G.nick;$("hGold").textContent=earned()-paidSum();
 $("hXp").style.width=(r.cur/r.need*100)+"%";$("hNext").innerHTML='다음 계급 <b>'+Math.ceil(r.need-r.cur)+'</b> XP';
-$("hTd").style.width=Math.min(s/ATT,1)*100+"%";$("hToday").innerHTML=s>=ATT?'오늘 <b>출석 완료</b>':'오늘 <b>'+Math.floor(s/60)+'</b> / 20분';
+$("hTd").style.width=Math.min(s/GOAL,1)*100+"%";$("hToday").innerHTML=(s>=ATT?'출석 ✔ ':'오늘 ')+'<b>'+Math.floor(s/60)+'</b>'+(s<GOAL?' / 60분':'분');
 $("hStreak").textContent=st?"🔥"+st+"일 ×"+mult(k).toFixed(1):""}
 
 /* 공부 시간: 학습 탭에서 강을 고른 상태, 화면이 보이고 마지막 조작 뒤 2분 안일 때만 */
@@ -278,7 +289,7 @@ if(acc>=60){acc-=60;FX.xp();FX.float("+"+Math.round(10*m)+" XP","xp")}
 if(b<ATT&&d.s>=ATT)attendDone();
 var r1=rankOf(G.xp);if(r1.k>r0)rankUp(r1)}
 function tick(){var t=Date.now(),dt=Math.min((t-lastTick)/1000,5);lastTick=t;
-if(dt>0&&document.visibilityState==="visible"&&t-lastAct<=120000&&studying())accrue(dt);hud()}
+if(dt>0&&document.visibilityState==="visible"&&t-lastAct<=120000&&studying())accrue(dt);checkBonus();hud()}
 
 /* 대화 상자와 축하 연출 대기열 */
 function openDlg(html,fn){$("box").innerHTML=html;$("dlg").hidden=false;dlgOn=true;if(fn)fn()}
@@ -293,6 +304,12 @@ FX.fanfare();FX.confetti(160);FX.vib([80,40,80,40,220])})}
 function attendDone(){celebrate(function(){var st=streakNow();
 openDlg('<div class="rays"><span class="coin big-coin"></span></div><h2 class="disp" style="color:var(--gold)">출석 완료!</h2><p style="font-size:20px;margin:4px 0"><b>+1 골드</b> ('+won(1)+')</p><p class="def">🔥 '+st+'일 연속 · 내일은 경험치 ×'+Math.min(1+0.1*st,2).toFixed(1)+'</p>'+okBtn("받기!"),function(){$("dOk").onclick=closeDlg});
 FX.coins();FX.fanfare();FX.confetti(120,["#ffc83d","#ffe58a","#fff6c4","#ff8a3d"]);FX.vib([60,40,60,40,160]);sync(true)})}
+/* 새로 생긴 보너스는 한 번씩 축하하고(G.bs에 표시), 시트의 누적 골드가 바로 바뀌도록 마지막 날 줄을 다시 보낸다 */
+function checkBonus(){if(CHECK)return;var nw=bonuses().filter(function(b){return!G.bs[b.id]}),k,last="";if(!nw.length)return;
+nw.forEach(function(b){G.bs[b.id]=1;bonusDone(b)});for(k in G.days)if(k>last)last=k;delete G.syn[last];save();sync(true)}
+function bonusDone(b){celebrate(function(){var w=b.id.charAt(0)==="w",d=kd(b.d),a=new Date(d.getFullYear(),d.getMonth(),d.getDate()-7),z=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);
+openDlg('<div class="rays"><span class="coin big-coin"></span></div><h2 class="disp" style="color:var(--gold)">'+(w?"주간 보너스!":"한 달 개근!")+'</h2><p style="font-size:20px;margin:4px 0"><b>+'+b.g+' 골드</b> ('+won(b.g)+')</p><p class="def">'+(w?(a.getMonth()+1)+"/"+a.getDate()+"~"+(z.getMonth()+1)+"/"+z.getDate()+" 한 주에 6일 이상 출석했어요":(d.getMonth()+1)+"월에 하루도 빠짐없이 출석했어요")+'</p>'+okBtn("받기!"),function(){$("dOk").onclick=closeDlg});
+FX.coins();FX.fanfare();FX.confetti(160,["#ffc83d","#ffe58a","#fff6c4","#ff8a3d"]);FX.vib([60,40,60,40,220])})}
 function toast(m){var d=document.createElement("div");d.className="tst";d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},2700)}
 
 /* 닉네임 */
@@ -307,13 +324,14 @@ function tipDlg(){if(G.tip)return;openDlg('<h2 class="disp">기록 지키기</h2
 function setTab(t){tab=t;["Learn","Cal","Rank"].forEach(function(x){$("t"+x).hidden=x!==t});Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){b.setAttribute("aria-selected",b.getAttribute("data-t")===t)});if(t==="Cal")renderCal();if(t==="Rank")renderRank();window.scrollTo(0,0)}
 
 /* 달력 */
-function renderCal(){var y=calY,m=calM,first=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),td=dk(Date.now()),tot=0,ad=0,h,i,k,d,s,a;
+function renderCal(){var y=calY,m=calM,first=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),td=dk(Date.now()),tot=0,ad=0,bg=0,h,i,k,d,s,a;
 for(i=1;i<=nd;i++){d=G.days[y+"-"+p2(m+1)+"-"+p2(i)];if(d){tot+=d.s;if(d.s>=ATT)ad++}}
-h='<div class="calhd"><button class="ib" id="cPv" aria-label="이전 달">‹</button><b class="disp">'+y+'년 '+(m+1)+'월</b><button class="ib" id="cNx" aria-label="다음 달">›</button></div><div class="calsum"><div>공부 시간<b>'+fmtT(tot)+'</b></div><div>출석<b>'+ad+'일</b></div><div>받은 골드<b>'+ad+'</b></div></div><div class="cal">'+["일","월","화","수","목","금","토"].map(function(w){return'<div class="wd">'+w+'</div>'}).join("");
+bonuses().forEach(function(b){if(b.d.slice(0,7)===y+"-"+p2(m+1))bg+=b.g});
+h='<div class="calhd"><button class="ib" id="cPv" aria-label="이전 달">‹</button><b class="disp">'+y+'년 '+(m+1)+'월</b><button class="ib" id="cNx" aria-label="다음 달">›</button></div><div class="calsum"><div>공부 시간<b>'+fmtT(tot)+'</b></div><div>출석<b>'+ad+'일</b></div><div>받은 골드<b>'+(ad+bg)+'</b></div></div><div class="cal">'+["일","월","화","수","목","금","토"].map(function(w){return'<div class="wd">'+w+'</div>'}).join("");
 for(i=0;i<first;i++)h+='<div></div>';
 for(i=1;i<=nd;i++){k=y+"-"+p2(m+1)+"-"+p2(i);d=G.days[k];s=d?d.s:0;a=s>=ATT;
 h+='<div class="d'+(a?" att":"")+(k===td?" td":"")+((first+i-1)%7===0?" sun":"")+'"><div class="n">'+i+'</div>'+(s>=60?'<div class="t">'+fmtT(s,true)+'</div>':"")+(a?'<span class="coin"></span>':"")+(s>0&&!a?'<i class="pb" style="width:'+(s/ATT*100)+'%"></i>':"")+'</div>'}
-h+='</div><p class="hint">하루 20분 이상 공부하면 출석이 되고 1골드('+won(1)+')를 받아요. 공부 시간은 학습 탭에서 강을 고른 뒤에만 세고, 2분 동안 아무것도 누르지 않으면 멈춰요.</p>';
+h+='</div><p class="hint">하루 20분 이상 공부하면 출석이 되고 1골드('+won(1)+')를 받아요. 20분이 넘어도 경험치는 계속 쌓여요(위쪽 막대는 60분까지). 달력 한 줄(일~토)에서 6일 이상 출석하면 다음 일요일에 2골드, 한 달 동안 하루도 빠짐없이 출석하면 그 달 마지막 날에 4골드를 더 받아요. 공부 시간은 학습 탭에서 강을 고른 뒤에만 세고, 2분 동안 아무것도 누르지 않으면 멈춰요.</p>';
 $("tCal").innerHTML=h;$("cPv").onclick=function(){if(--calM<0){calM=11;calY--}renderCal()};$("cNx").onclick=function(){if(++calM>11){calM=0;calY++}renderCal()}}
 
 /* 랭크 */
@@ -321,7 +339,7 @@ function stat(l,v){return'<div class="stat"><div class="l">'+l+'</div><div class
 function ladder(r){var cur=tierOf(r.step),h="",i,s0;for(i=TC.length-1;i>=0;i--){s0=i<8?i*3:i===8?24:25;h+='<div class="r '+(i<cur?"done":i===cur?"now":"lock")+'">'+emb(s0,34)+'<span class="disp">'+TC[i][0]+'</span><span class="x">'+(i<cur?"달성 ✔":i===cur?"지금 여기":cumXP(s0).toLocaleString("ko-KR")+" XP")+'</span></div>'}return h}
 function renderRank(){var r=rankOf(G.xp),e=earned(),pd=paidSum(),k=dk(Date.now());
 $("tRank").innerHTML='<div class="panel hero">'+emb(r.step,120)+'<div class="rn disp">'+rankName(r)+'</div><div class="nk" style="font-size:15px;margin-top:4px">'+esc(G.nick)+' <button class="btn" id="rkNick" style="padding:4px 10px;font-size:13px">닉네임 변경</button></div><div class="brow" style="margin-top:14px"><div class="xpbar" style="height:12px"><i style="width:'+(r.cur/r.need*100)+'%"></i></div></div><p class="def">'+Math.floor(r.cur).toLocaleString("ko-KR")+' / '+r.need.toLocaleString("ko-KR")+' XP · 다음: '+(r.step<25?stepName(r.step+1):"★"+(r.stars+1))+'</p></div>'
-+'<div class="stats">'+stat("공부한 시간",fmtT(totSec()))+stat("연속 출석","🔥 "+streakNow()+"일")+stat("출석한 날",e+"일")+stat("경험치 배율","×"+mult(k).toFixed(1))+'</div>'
++'<div class="stats">'+stat("공부한 시간",fmtT(totSec()))+stat("연속 출석","🔥 "+streakNow()+"일")+stat("출석한 날",attDays()+"일")+stat("경험치 배율","×"+mult(k).toFixed(1))+'</div>'
 +'<div class="panel"><div class="hrow"><span class="coin" style="width:44px;height:44px"></span><div style="flex:1"><div class="def" style="margin:0">남은 골드</div><div class="disp" style="font-size:28px;color:var(--gold)">'+(e-pd)+'골드 <span style="font-size:16px;color:var(--ink)">= '+won(e-pd)+'</span></div></div></div><p class="def">지금까지 받은 용돈: '+won(pd)+' ('+pd+'골드)</p><div class="row"><button class="btn p g" id="rkPay">용돈 받기</button></div></div>'
 +'<div class="panel"><p class="def" style="margin-top:0">계급 로드맵</p><div class="lad">'+ladder(r)+'</div></div>'
 +'<div class="panel"><p class="def" style="margin-top:0">기록 백업</p><div class="row"><button class="btn g" id="bkOut">백업 보내기</button><button class="btn g" id="bkIn">불러오기</button></div><p class="hint">'+(canSave?"기록은 이 폰의 크롬에 저장되고 구글 시트로도 보내요.":"⚠ 이 브라우저에서는 기록이 저장되지 않아요. 시크릿 탭이면 일반 탭으로 열어 주세요.")+(G.lastSync?" 마지막 시트 전송: "+new Date(G.lastSync).toLocaleString("ko-KR"):"")+'</p></div>';
