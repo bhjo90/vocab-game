@@ -15,10 +15,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","No
 main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
 h1{font-size:20px;margin:6px 0 2px}
 .top{color:var(--sub);font-size:14px;margin:0 0 14px}
-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-bottom:16px}
+.lesson{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#back{padding:9px 12px;margin-bottom:10px;flex:none;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}
 nav button{padding:10px 4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
 nav button[aria-pressed="true"]{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:700}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;min-height:280px}
 .phrase{font-size:28px;font-weight:700;margin:6px 0}
 .pos{display:inline-block;font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 6px}
@@ -36,7 +38,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
 .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
 .meta{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;margin-bottom:6px}
-input[type=text]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:20px;margin-top:12px}
+input[type=text],textarea#ans{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:20px;margin-top:12px}
+textarea#ans{display:block;resize:vertical}
+.chunk{overflow-wrap:anywhere}
+.chunk .ko{word-break:keep-all}
+#ht{font-size:22px;letter-spacing:3px}
+#fb .big{font-size:30px;letter-spacing:1px}
+.chunk #ht{font-size:20px;letter-spacing:2px;word-spacing:8px;word-break:keep-all}
+.chunk #ht small{display:inline-block;font-size:14px;letter-spacing:0;color:var(--sub)}
+.chunk .answer{font-size:23px;margin:4px 0 10px}
+.chunk.solved>:not(#fb){display:none}
+.chunk #fb .big{font-size:22px}
+.chunk .fb:empty{display:none}
 .fb{margin-top:10px;font-weight:700;min-height:24px}
 .big{font-size:44px;font-weight:800;color:var(--acc);margin:6px 0}
 ul{padding-left:18px;margin:8px 0}
@@ -129,8 +142,8 @@ textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(-
 </div></header>
 <main>
 <section id="tLearn">
-<h1 id="h">단어 암기 게임</h1>
-<p class="top">공부할 강을 골라 듣고, 맞히고, 써 보세요.</p>
+<div class="lesson"><h1 id="h">단어 암기 게임</h1><button class="btn" id="back" hidden>← 강 선택</button></div>
+<p class="top" id="intro">공부할 강을 골라 듣고, 맞히고, 써 보세요.</p>
 <nav id="nav"></nav>
 <div id="stage"></div>
 <p class="hint" id="st" style="color:var(--bad)" aria-live="polite"></p>
@@ -148,10 +161,18 @@ textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(-
 <canvas id="fxc"></canvas>
 <script>
 var L={},LN={},KS=[],RC=[],W=[],C={},WERR=[];
-function addLesson(k,j){var ws=j&&j.words,out=[],need=["phrase","phraseMeaning","answer","stem","pos","meaning","definition","example","exampleKo"];if(!ws||!ws.length){WERR.push(k+"번 파일에 단어가 없어요");return}ws.forEach(function(x,i){var tag=k+"번 파일 "+(i+1)+"번째 단어"+(x&&typeof x.phrase==="string"?" ("+x.phrase+")":"");var miss=need.filter(function(f){return !x||typeof x[f]!=="string"||!x[f].trim()});if(miss.length){WERR.push(tag+": "+miss.join(", ")+" 칸이 비었어요");return}if(!/^[A-Za-z' -]+$/.test(x.stem)){WERR.push(tag+": stem에는 영어 글자만 넣어요");return}if(!new RegExp(x.stem+"\\w*","i").test(x.example))WERR.push(tag+": 예문에 stem("+x.stem+")이 없어 받아쓰기 빈칸이 안 생겨요");var n=k*1000+i+1;C[n]=x.phraseMeaning;out.push({n:n,p:x.phrase,t:x.pos,ko:x.meaning,d:x.definition,s:x.example,k:x.exampleKo,w:x.answer,st:x.stem,y:typeof x.synonym==="string"?x.synonym:""})});if(out.length){L[k]=out;LN[k]=typeof j.name==="string"&&j.name.trim()?j.name.trim():k+"강";KS.push(k)}}
+function addLesson(k,j){var ws=j&&j.words,out=[],need=["phrase","phraseMeaning","answer","stem","pos","meaning","definition","example","exampleKo"];if(!ws||!ws.length){WERR.push(k+"번 파일에 단어가 없어요");return}ws.forEach(function(x,i){var tag=k+"번 파일 "+(i+1)+"번째 단어"+(x&&typeof x.phrase==="string"?" ("+x.phrase+")":"");var miss=need.filter(function(f){return !x||typeof x[f]!=="string"||!x[f].trim()});
+if(miss.length){
+  WERR.push(tag+": "+miss.join(", ")+" 칸이 비었어요");
+  // 청크가 없어도 나머지 칸이 온전하면 단어 연습은 할 수 있다.
+  if(miss.some(function(f){return f!=="phrase"&&f!=="phraseMeaning"}))return;
+}
+if(!/^[A-Za-z' -]+$/.test(x.stem)){WERR.push(tag+": stem에는 영어 글자만 넣어요");return}if(!new RegExp(x.stem+"\\w*","i").test(x.example))WERR.push(tag+": 예문에 stem("+x.stem+")이 없어 받아쓰기 빈칸이 안 생겨요");var n=k*1000+i+1;
+C[n]=miss.length?"":x.phraseMeaning;
+out.push({n:n,p:miss.indexOf("phrase")<0?x.phrase:x.answer,t:x.pos,ko:x.meaning,d:x.definition,s:x.example,k:x.exampleKo,w:x.answer,st:x.stem,y:typeof x.synonym==="string"?x.synonym:""})});if(out.length){L[k]=out;LN[k]=typeof j.name==="string"&&j.name.trim()?j.name.trim():k+"강";KS.push(k)}}
 function loadWords(){stage.innerHTML='<p class="def">단어를 불러오는 중…</p>';var k=1,gap=0;function next(){if(gap>=3||k>500){fin();return}fetch("words/"+k+".json",{cache:"no-cache"}).then(function(r){if(r.status===404){gap++;k++;next();return}gap=0;if(!r.ok){WERR.push(k+"번 파일을 받지 못했어요");k++;next();return}return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){WERR.push(k+"번 파일의 형식이 잘못됐어요 (JSON 오류)")}if(j)addLesson(k,j);k++;next()})}).catch(fail)}function fin(){KS.sort(function(a,b){return a-b});RC=[];KS.slice(-4).forEach(function(q){RC=RC.concat(L[q])});home()}function fail(){stage.innerHTML='<p class="def">단어를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p><div class="row"><button class="btn p" id="rl">다시 시도</button></div>';document.getElementById("rl").onclick=function(){location.reload()}}next()}
 
-var modes=[["card","카드"],["listen","듣고 고르기"],["mean","뜻 퀴즈"],["spell","받아쓰기"],["kor","한글→영어"]];
+var modes=[["card","카드"],["listen","듣고 고르기"],["mean","뜻 퀴즈"],["spell","받아쓰기"],["kor","한글→영어"],["chunk","청크 쓰기"]];
 var mode="card",stage=document.getElementById("stage"),nav=document.getElementById("nav");
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 var voices=[];function loadV(){try{voices=speechSynthesis.getVoices()}catch(e){}}
@@ -161,16 +182,52 @@ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){st.textContent="�
 try{speechSynthesis.cancel();setTimeout(function(){var u=new SpeechSynthesisUtterance(txt);u.lang="en-US";u.rate=rate||0.9;loadV();var v=voices.filter(function(x){return /^en/i.test(x.lang)})[0];if(v)u.voice=v;u.onstart=function(){st.textContent=""};u.onerror=function(e){st.textContent="음성 재생 오류("+(e.error||"알 수 없음")+"). 크롬이나 사파리 브라우저에서 열어 보세요."};speechSynthesis.speak(u)},60)}catch(e){st.textContent="음성 재생에 실패했어요. 브라우저에서 열어 보세요."}}
 function esc(s){return s.replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
 function blank(w){return esc(w.s).replace(new RegExp(w.st+"\\w*","i"),"_____")}
-function drawNav(){nav.innerHTML="";var hb=document.createElement("button");hb.textContent="← 강 선택";hb.onclick=home;nav.appendChild(hb);modes.forEach(function(m){var b=document.createElement("button");b.textContent=m[1];b.setAttribute("aria-pressed",m[0]===mode);b.onclick=function(){mode=m[0];drawNav();start()};nav.appendChild(b)})}
-function start(){if(mode==="card")cards();else quiz(shuf(W))}
+document.getElementById("back").onclick=home;
+function drawNav(){
+  document.getElementById("back").hidden=!W.length;
+  document.getElementById("intro").hidden=!!W.length;
+  nav.innerHTML="";
+  if(!W.length)return;
+  modes.forEach(function(m){var b=document.createElement("button");b.textContent=m[1];b.setAttribute("aria-pressed",m[0]===mode);b.onclick=function(){mode=m[0];drawNav();start()};nav.appendChild(b)})
+}
+function chunkText(s){return s.trim().replace(/\s+/g," ")}
+function hasChunk(w){return !!C[w.n]&&chunkText(w.p).indexOf(" ")>=0}
+function chunkList(words){
+  var seen=Object.create(null);
+  return words.filter(function(w){
+    if(!hasChunk(w))return false;
+    var key=chunkText(w.p).toLowerCase()+"\n"+chunkText(C[w.n]);
+    if(seen[key])return false;
+    seen[key]=true;return true;
+  });
+}
+function chunkPrompt(w){
+  var phrase=chunkText(w.p),meaning=chunkText(C[w.n]),parts=phrase.split(" ");
+  // 다른 강에서 같은 뜻으로 배운 표현도 구분할 수 있게 한다.
+  var ambiguous=KS.some(function(k){return L[k].some(function(x){
+    return hasChunk(x)&&chunkText(C[x.n])===meaning&&chunkText(x.p).toLowerCase()!==phrase.toLowerCase();
+  })});
+  var clue=ambiguous?" · "+parts.map(function(p){return p[0]+"…"}).join(" "):"";
+  return '<p class="def">영어 표현 전체를 쓰세요 · '+parts.length+'단어'+esc(clue)+'</p><div class="ko">'+esc(meaning)+'</div>';
+}
+function start(){
+  if(mode==="card")return cards();
+  var list=mode==="chunk"?chunkList(W):W;
+  if(!list.length){
+    stage.innerHTML='<div class="card"><p class="sen">이 강에는 쓸 수 있는 청크가 없어요.</p><p class="def">다른 강을 고르거나 위에서 단어 연습을 선택하세요.</p><div class="row"><button class="btn p g" id="otherLesson">다른 강 고르기</button></div></div>';
+    document.getElementById("otherLesson").onclick=home;
+    return;
+  }
+  quiz(shuf(list));
+}
 
 /* cards */
 var deck,ci,flip,known={};
 function cards(){deck=shuf(W);ci=0;flip=false;drawCard()}
 function drawCard(){var w=deck[ci],k=Object.keys(known).length;
 var h='<div class="meta"><span>'+(ci+1)+' / '+deck.length+'</span><span>외움 '+k+'개</span></div><div class="bar"><i style="width:'+((ci+1)/deck.length*100)+'%"></i></div><div class="card" id="c" role="button" tabindex="0" aria-label="카드 뒤집기">';
-if(!flip){h+='<span class="pos">'+w.t+'</span><div class="phrase">'+esc(w.p)+'</div><p class="def">눌러서 뜻 보기</p>'}
-else{h+='<span class="pos">'+w.t+'</span><div class="phrase">'+esc(w.p)+'</div><p class="sen" style="font-weight:700">'+C[w.n]+'</p><div class="ko">'+w.ko+'</div><p class="def">'+esc(w.d)+'</p><p class="sen">'+esc(w.s)+'</p><p class="def">'+w.k+'</p>'+(w.y?'<p class="syn">비슷한 말: <b>'+esc(w.y)+'</b></p>':'')}
+if(!flip){h+='<span class="pos">'+esc(w.t)+'</span><div class="phrase">'+esc(w.p)+'</div><p class="def">눌러서 뜻 보기</p>'}
+else{h+='<span class="pos">'+esc(w.t)+'</span><div class="phrase">'+esc(w.p)+'</div>'+(C[w.n]?'<p class="sen" style="font-weight:700">'+esc(C[w.n])+'</p>':'')+'<div class="ko">'+esc(w.ko)+'</div><p class="def">'+esc(w.d)+'</p><p class="sen">'+esc(w.s)+'</p><p class="def">'+esc(w.k)+'</p>'+(w.y?'<p class="syn">비슷한 말: <b>'+esc(w.y)+'</b></p>':'')}
 h+='</div><div class="row"><button class="btn g" id="sp">🔊 단어</button><button class="btn g" id="ss">🔊 문장</button></div><div class="row"><button class="btn g" id="pv">이전</button><button class="btn g" id="kn">'+(known[w.n]?'외움 ✔':'외웠어요')+'</button><button class="btn p g" id="nx">다음</button></div>';
 stage.innerHTML=h;
 var c=document.getElementById("c");function tg(){flip=!flip;FX.flip();drawCard();if(flip)say(w.p)}
@@ -182,27 +239,81 @@ document.getElementById("nx").onclick=function(){ci=(ci+1)%deck.length;flip=fals
 document.getElementById("kn").onclick=function(){if(known[w.n])delete known[w.n];else known[w.n]=1;drawCard()}}
 
 /* quizzes */
-function diff(a,b){var x=a.toLowerCase(),y=b.toLowerCase(),n=x.length,m=y.length,d=[],i,j;for(i=0;i<=n;i++){d[i]=[];for(j=0;j<=m;j++)d[i][j]=0}
+function diff(a,b,chunk){var x=a.toLowerCase(),y=b.toLowerCase(),n=x.length,m=y.length,d=[],i,j;for(i=0;i<=n;i++){d[i]=[];for(j=0;j<=m;j++)d[i][j]=0}
 for(i=1;i<=n;i++)for(j=1;j<=m;j++)d[i][j]=x[i-1]===y[j-1]?d[i-1][j-1]+1:Math.max(d[i-1][j],d[i][j-1]);
-var ok=[];i=n;j=m;while(i>0&&j>0){if(x[i-1]===y[j-1]){ok[i-1]=1;i--;j--}else if(d[i-1][j]>=d[i][j-1])i--;else j--}
-var h="";for(i=0;i<n;i++)h+=ok[i]?esc(a[i]):'<span style="color:var(--bad);text-decoration:underline">'+esc(a[i])+'</span>';
-var ms=m-d[n][m];if(ms>0)h+='<span style="color:var(--bad)">'+"_".repeat(ms)+'</span>';return h}
+// 청크는 빠진 글자를 해당 위치에, 기존 단어 문제는 끝에 표시한다.
+var ok=[],gaps=[];i=n;j=m;
+while(j>0){
+  if(i>0&&x[i-1]===y[j-1]){ok[--i]=1;j--}
+  else if(i>0&&d[i-1][j]>=d[i][j-1])i--;
+  else{j--;if(chunk)gaps[i]=(y[j]===" "?" ":"_")+(gaps[i]||"")}
+}
+var h="";
+for(i=0;i<=n;i++){
+  if(gaps[i])h+='<span style="color:var(--bad)">'+(gaps[i]===" "?"␣":gaps[i])+'</span>';
+  if(i<n)h+=ok[i]?esc(a[i]):'<span style="color:var(--bad);text-decoration:underline">'+esc(chunk&&a[i]===" "?"␣":a[i])+'</span>';
+}
+var ms=m-d[n][m];if(!chunk&&ms>0)h+='<span style="color:var(--bad)">'+"_".repeat(ms)+'</span>';return h}
 function quiz(list){var i=0,score=0,streak=0,best=0,wrong=[];
+var chunk=mode==="chunk",writing=chunk||mode==="spell"||mode==="kor";
 function q(){if(i>=list.length)return end();
-var w=list[i],h='<div class="meta"><span>'+(i+1)+' / '+list.length+'</span><span>점수 '+score+' · 연속 '+streak+'</span></div><div class="bar"><i style="width:'+(i/list.length*100)+'%"></i></div><div class="card">';
+var w=list[i],h='<div class="meta"><span>'+(i+1)+' / '+list.length+'</span><span>점수 '+score+' · 연속 '+streak+'</span></div><div class="bar"><i style="width:'+(i/list.length*100)+'%"></i></div><div class="card'+(chunk?' chunk':'')+'">';
 if(mode==="listen"){h+='<p class="def">들려주는 표현의 뜻은?</p><div class="row"><button class="btn p" id="rp">🔊 다시 듣기</button></div>'}
-if(mode==="mean"){h+='<p class="def">이 뜻에 맞는 표현은?</p><div class="ko">'+w.ko+'</div><p class="def">'+esc(w.d)+'</p>'}
-if(mode==="spell"||mode==="kor"){h+=(mode==="kor"?'<p class="def">이 뜻의 영어 단어를 쓰세요</p><div class="ko">'+w.ko+'</div>':'<p class="def">듣고 빈칸의 단어를 쓰세요 ('+w.ko+')</p><p class="sen">'+blank(w)+'</p><div class="row"><button class="btn p" id="rp">🔊 문장 듣기</button><button class="btn" id="rw">🔊 단어만</button></div>')+'<input type="text" id="ans" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="정답 입력"><div class="row"><button class="btn p g" id="go">확인</button><button class="btn g" id="hn">💡 힌트 보기</button></div><div class="fb" id="ht" style="font-size:22px;letter-spacing:3px"></div>'}
+if(mode==="mean"){h+='<p class="def">이 뜻에 맞는 표현은?</p><div class="ko">'+esc(w.ko)+'</div><p class="def">'+esc(w.d)+'</p>'}
+if(writing){
+  if(chunk)h+=chunkPrompt(w);
+  else h+=(mode==="kor"?'<p class="def">이 뜻의 영어 단어를 쓰세요</p><div class="ko">'+esc(w.ko)+'</div>':'<p class="def">듣고 빈칸의 단어를 쓰세요 ('+esc(w.ko)+')</p><p class="sen">'+blank(w)+'</p><div class="row"><button class="btn p" id="rp">🔊 문장 듣기</button><button class="btn" id="rw">🔊 단어만</button></div>');
+  h+=chunk?'<textarea id="ans" rows="2" lang="en" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="영어 청크 입력"></textarea>':'<input type="text" id="ans" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="정답 입력">';
+  h+='<div class="row"><button class="btn p g" id="go">확인</button><button class="btn g" id="hn">💡 힌트 보기</button></div><div class="fb" id="ht" aria-live="polite"></div>';
+}
 else{h+='<div class="opts" id="o"></div>'}
 h+='<div class="fb" id="fb" aria-live="polite"></div></div>';stage.innerHTML=h;
 var done=false;
 var tries=0;function miss(){tries++;if(tries===1){streak=0;wrong.push(w)}}function finish(ok){if(done)return;done=true;if(ok&&tries===0){score++;streak++;if(streak>best)best=streak}
 FX.right(ok&&tries===0?streak:0);
-document.getElementById("fb").innerHTML=(ok?'<span style="color:var(--ok)">정답! </span>':'<span style="color:var(--bad)">오답. </span>')+esc(w.p)+' = '+C[w.n]+' ('+w.ko+')<div class="def">'+esc(w.s)+'<br>'+w.k+'</div><div class="row"><button class="btn p g" id="nq">다음</button></div>';
+if(chunk){
+  stage.querySelector(".chunk").classList.add("solved");
+  document.getElementById("ans").readOnly=true;
+  document.getElementById("go").disabled=true;
+  document.getElementById("hn").disabled=true;
+}
+var solution=chunk?'<div class="answer">'+esc(chunkText(w.p))+'</div><div class="sen">'+esc(C[w.n])+'</div>':esc(w.p)+' = '+(C[w.n]?esc(C[w.n])+' ('+esc(w.ko)+')':esc(w.ko));
+document.getElementById("fb").innerHTML=(ok?'<span style="color:var(--ok)">정답! </span>':'<span style="color:var(--bad)">오답. </span>')+solution+'<div class="def">'+esc(w.s)+'<br>'+esc(w.k)+'</div><div class="row"><button class="btn p g" id="nq">다음</button></div>';
 setTimeout(function(){say(w.p)},450);document.getElementById("nq").onclick=function(){i++;q()};document.getElementById("nq").focus()}
-if(mode==="spell"||mode==="kor"){var inp=document.getElementById("ans");var hl=0;document.getElementById("hn").onclick=function(){if(done)return;hl++;if(hl===1)miss();var tot=w.w.replace(/ /g,"").length,n=Math.min(hl-1,tot-1),c=0,t=w.w.split("").map(function(ch){if(ch===" ")return"\u00a0\u00a0";c++;return c<=n?ch:"_"}).join(" ");document.getElementById("ht").textContent=t+"  ("+tot+"글자)";inp.focus()};
-var chk=function(){if(done)return;var v=inp.value.trim();if(!v){document.getElementById("fb").innerHTML='<span style="color:var(--bad)">단어를 입력하세요.</span>';return}var lv=v.toLowerCase(),okw=[w.w].concat(mode==="kor"?[w.p].concat(w.y?[w.y]:[]):[]);if(okw.some(function(a){return a.toLowerCase()===lv}))return finish(true);var tg=okw.filter(function(a){return a[0].toLowerCase()===lv[0]})[0]||w.w;miss();FX.wrong();document.getElementById("fb").innerHTML='<span style="color:var(--bad)">틀렸어요! 빨간 글자를 고쳐서 다시 써 보세요. 맞혀야 다음으로 넘어가요.</span><div class="big" style="font-size:30px;letter-spacing:1px">'+diff(v,tg)+'</div>';inp.focus();inp.select()};
-document.getElementById("go").onclick=chk;inp.onkeydown=function(e){if(e.key==="Enter")chk()};inp.addEventListener("input",function(){FX.key()});
+if(writing){
+  var inp=document.getElementById("ans"),hl=0,target=chunk?chunkText(w.p):w.w;
+  var answers=mode==="kor"?[w.w,w.p].concat(w.y?[w.y]:[]):[target];
+  document.getElementById("hn").onclick=function(){
+    if(done)return;
+    if(++hl===1)miss();
+    var tot=target.replace(/ /g,"").length,n=Math.min(hl-1,tot-1),c=0;
+    var hint=target.split("").map(function(ch){
+      if(ch===" ")return chunk?" ":"\u00a0\u00a0";
+      c++;return c<=n?ch:"_";
+    }).join(chunk?"":" ");
+    var ht=document.getElementById("ht"),count="("+tot+"글자)";
+    if(chunk)ht.innerHTML=esc(hint)+' <small>'+count+'</small>';
+    else ht.textContent=hint+"  "+count;
+    inp.focus();
+  };
+  var chk=function(){
+    if(done)return;
+    var v=chunk?chunkText(inp.value):inp.value.trim(),fb=document.getElementById("fb");
+    if(!v){
+      fb.innerHTML='<span style="color:var(--bad)">'+(chunk?'영어 표현 전체를 입력하세요.':'단어를 입력하세요.')+'</span>';
+      inp.focus();return;
+    }
+    var lv=v.toLowerCase();
+    if(answers.some(function(a){return a.toLowerCase()===lv}))return finish(true);
+    var tg=answers.filter(function(a){return a[0].toLowerCase()===lv[0]})[0]||target;
+    miss();FX.wrong();
+    var msg=chunk?"틀렸어요! 빨간 부분을 고쳐 보세요.":"틀렸어요! 빨간 글자를 고쳐서 다시 써 보세요. 맞혀야 다음으로 넘어가요.";
+    var marked=diff(v,tg,chunk);
+    fb.innerHTML='<span style="color:var(--bad)">'+msg+'</span><div class="big">'+marked+'</div>'+
+      (chunk&&marked.indexOf("␣")>=0?'<div class="def">␣는 띄어쓰기를 확인할 자리예요.</div>':'');
+    inp.focus();inp.select();
+  };
+document.getElementById("go").onclick=chk;inp.onkeydown=function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();chk()}};inp.addEventListener("input",function(){FX.key()});
 var rp=document.getElementById("rp"),rw=document.getElementById("rw");if(rp)rp.onclick=function(){say(w.s)};if(rw)rw.onclick=function(){say(w.w)};
 if(mode==="spell")say(w.s);inp.focus()}
 else{var pool=shuf(W.filter(function(x){return x.n!==w.n&&x.ko!==w.ko})).slice(0,3).concat([w]);pool=shuf(pool);var o=document.getElementById("o");
@@ -210,11 +321,11 @@ pool.forEach(function(x){var b=document.createElement("button");b.className="opt
 b.onclick=function(){if(done||b.disabled)return;if(x.n===w.n){b.className="opt ok";finish(true)}else{b.className="opt bad";b.disabled=true;miss();FX.wrong();document.getElementById("fb").innerHTML='<span style="color:var(--bad)">틀렸어요! 다시 골라 보세요. 맞혀야 다음으로 넘어가요.</span>';}};o.appendChild(b)});
 if(mode==="listen"){document.getElementById("rp").onclick=function(){say(w.p)};say(w.p)}}}
 function end(){var h='<div class="card"><p class="def">결과</p><div class="big">'+score+' / '+list.length+'</div><p class="def">최고 연속 정답 '+best+'</p>';
-if(wrong.length){h+='<p class="def">틀린 단어</p><ul>'+wrong.map(function(w){return'<li><b>'+esc(w.p)+'</b> — '+w.ko+'</li>'}).join("")+'</ul>'}else h+='<p class="sen">전부 맞혔어요!</p>';
+if(wrong.length){h+='<p class="def">'+(chunk?'틀린 청크':'틀린 단어')+'</p><ul>'+wrong.map(function(w){return'<li><b>'+esc(w.p)+'</b> — '+esc(chunk?C[w.n]:w.ko)+'</li>'}).join("")+'</ul>'}else h+='<p class="sen">전부 맞혔어요!</p>';
 h+='<div class="row">'+(wrong.length?'<button class="btn p g" id="rt">틀린 것만 다시</button>':'')+'<button class="btn g" id="ag">다시 시작</button></div></div>';stage.innerHTML=h;if(wrong.length)FX.done();else FX.perfect();
 var rt=document.getElementById("rt");if(rt)rt.onclick=function(){quiz(shuf(wrong))};document.getElementById("ag").onclick=start}
 q()}
-function home(){W=[];nav.innerHTML="";document.getElementById("h").textContent="단어 암기 게임";var h='<p class="def">공부할 강을 고르세요.</p><div class="opts">';KS.forEach(function(k){h+='<button class="opt" data-k="'+k+'">'+LN[k]+' <span style="color:var(--sub);font-size:14px">('+L[k].length+'단어)</span></button>'});if(KS.length>1)h+='<button class="opt" data-k="all">최근 '+Math.min(4,KS.length)+'강 복습 <span style="color:var(--sub);font-size:14px">('+RC.length+'단어)</span></button>';h+='</div>';if(WERR.length)h+='<div class="def" style="color:var(--bad);margin-top:16px;font-size:14px;line-height:1.6">⚠ 단어 파일을 확인해 주세요<br>'+WERR.map(esc).join('<br>')+'</div>';stage.innerHTML=h;Array.prototype.forEach.call(stage.querySelectorAll(".opt"),function(b){b.onclick=function(){pick(b.getAttribute("data-k"))}})}
+function home(){W=[];drawNav();document.getElementById("h").textContent="단어 암기 게임";var h='<p class="def">공부할 강을 고르세요.</p><div class="opts">';KS.forEach(function(k){h+='<button class="opt" data-k="'+k+'">'+esc(LN[k])+' <span style="color:var(--sub);font-size:14px">('+L[k].length+'단어)</span></button>'});if(KS.length>1)h+='<button class="opt" data-k="all">최근 '+Math.min(4,KS.length)+'강 복습 <span style="color:var(--sub);font-size:14px">('+RC.length+'단어)</span></button>';h+='</div>';if(WERR.length)h+='<div class="def" style="color:var(--bad);margin-top:16px;font-size:14px;line-height:1.6">⚠ 단어 파일을 확인해 주세요<br>'+WERR.map(esc).join('<br>')+'</div>';stage.innerHTML=h;Array.prototype.forEach.call(stage.querySelectorAll(".opt"),function(b){b.onclick=function(){pick(b.getAttribute("data-k"))}})}
 function pick(k){W=k==="all"?RC:L[k];mode="card";document.getElementById("h").textContent=k==="all"?"최근 "+Math.min(4,KS.length)+"강 복습":LN[k];drawNav();start()}
 loadWords();
 </script>
@@ -282,7 +393,7 @@ $("hTd").style.width=Math.min(s/GOAL,1)*100+"%";$("hToday").innerHTML=(s>=ATT?'�
 $("hStreak").textContent=st?"🔥"+st+"일 ×"+mult(k).toFixed(1):""}
 
 /* 공부 시간: 학습 탭에서 강을 고른 상태, 화면이 보이고 마지막 조작 뒤 2분 안일 때만 */
-function studying(){return !CHECK&&tab==="Learn"&&W.length>0&&!!G.nick&&!dlgOn}
+function studying(){return !CHECK&&tab==="Learn"&&W.length>0&&(mode!=="chunk"||W.some(hasChunk))&&!!G.nick&&!dlgOn}
 function accrue(dt){var k=dk(Date.now()),d=G.days[k]||(G.days[k]={s:0,x:0}),b=d.s,m=mult(k),r0=rankOf(G.xp).k,gx=dt/6*m;
 d.s+=dt;d.x+=gx;G.xp+=gx;acc+=dt;
 if(acc>=60){acc-=60;FX.xp();FX.float("+"+Math.round(10*m)+" XP","xp")}
