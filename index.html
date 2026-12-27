@@ -38,10 +38,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
 .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
 .meta{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;margin-bottom:6px}
-input[type=text],textarea#ans{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:20px;margin-top:12px}
-textarea#ans{display:block;resize:vertical}
+input[type=text]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:20px;margin-top:12px}
 .chunk{overflow-wrap:anywhere}
 .chunk .ko{word-break:keep-all}
+.chunk-line{display:block;margin:14px 0 18px;font-size:22px;font-weight:600;line-height:1.9}
+.chunk-line input{max-width:calc(100% - 12px);margin:4px 6px;padding:10px 8px;line-height:1.5;text-align:center;vertical-align:baseline;border-color:var(--acc)}
+.chunk-line input::placeholder{color:var(--sub);letter-spacing:2px}
+.chunk-word{color:var(--ok)}
 #ht{font-size:22px;letter-spacing:3px}
 #fb .big{font-size:30px;letter-spacing:1px}
 .chunk #ht{font-size:20px;letter-spacing:2px;word-spacing:8px;word-break:keep-all}
@@ -169,7 +172,8 @@ if(miss.length){
 }
 if(!/^[A-Za-z' -]+$/.test(x.stem)){WERR.push(tag+": stem에는 영어 글자만 넣어요");return}if(!new RegExp(x.stem+"\\w*","i").test(x.example))WERR.push(tag+": 예문에 stem("+x.stem+")이 없어 받아쓰기 빈칸이 안 생겨요");var n=k*1000+i+1;
 C[n]=miss.length?"":x.phraseMeaning;
-out.push({n:n,p:miss.indexOf("phrase")<0?x.phrase:x.answer,t:x.pos,ko:x.meaning,d:x.definition,s:x.example,k:x.exampleKo,w:x.answer,st:x.stem,y:typeof x.synonym==="string"?x.synonym:""})});if(out.length){L[k]=out;LN[k]=typeof j.name==="string"&&j.name.trim()?j.name.trim():k+"강";KS.push(k)}}
+var gap=C[n]?chunkGap(x.phrase,x.answer):null;
+out.push({n:n,p:miss.indexOf("phrase")<0?x.phrase:x.answer,gap:gap,t:x.pos,ko:x.meaning,d:x.definition,s:x.example,k:x.exampleKo,w:x.answer,st:x.stem,y:typeof x.synonym==="string"?x.synonym:""})});if(out.length){L[k]=out;LN[k]=typeof j.name==="string"&&j.name.trim()?j.name.trim():k+"강";KS.push(k)}}
 function loadWords(){stage.innerHTML='<p class="def">단어를 불러오는 중…</p>';var k=1,gap=0;function next(){if(gap>=3||k>500){fin();return}fetch("words/"+k+".json",{cache:"no-cache"}).then(function(r){if(r.status===404){gap++;k++;next();return}gap=0;if(!r.ok){WERR.push(k+"번 파일을 받지 못했어요");k++;next();return}return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){WERR.push(k+"번 파일의 형식이 잘못됐어요 (JSON 오류)")}if(j)addLesson(k,j);k++;next()})}).catch(fail)}function fin(){KS.sort(function(a,b){return a-b});RC=[];KS.slice(-4).forEach(function(q){RC=RC.concat(L[q])});home()}function fail(){stage.innerHTML='<p class="def">단어를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p><div class="row"><button class="btn p" id="rl">다시 시도</button></div>';document.getElementById("rl").onclick=function(){location.reload()}}next()}
 
 var modes=[["card","카드"],["listen","듣고 고르기"],["mean","뜻 퀴즈"],["spell","받아쓰기"],["kor","한글→영어"],["chunk","청크 쓰기"]];
@@ -191,24 +195,42 @@ function drawNav(){
   modes.forEach(function(m){var b=document.createElement("button");b.textContent=m[1];b.setAttribute("aria-pressed",m[0]===mode);b.onclick=function(){mode=m[0];drawNav();start()};nav.appendChild(b)})
 }
 function chunkText(s){return s.trim().replace(/\s+/g," ")}
-function hasChunk(w){return !!C[w.n]&&chunkText(w.p).indexOf(" ")>=0}
+function chunkGap(phrase,answer){
+  // 공백을 양쪽에 붙여 낱말 중간이 아닌 학습 단위 전체를 찾는다.
+  var p=chunkText(phrase),a=chunkText(answer);
+  var text=" "+p.toLowerCase()+" ",key=" "+a.toLowerCase()+" ",at=text.indexOf(key);
+  if(!a||at<0||at!==text.lastIndexOf(key)||p.length===a.length)return null;
+  return {before:p.slice(0,at),answer:p.slice(at,at+a.length),after:p.slice(at+a.length)};
+}
+function hasChunk(w){return !!w.gap}
 function chunkList(words){
   var seen=Object.create(null);
   return words.filter(function(w){
     if(!hasChunk(w))return false;
-    var key=chunkText(w.p).toLowerCase()+"\n"+chunkText(C[w.n]);
+    // 같은 표현도 학습 단어가 다르면 서로 다른 문제다.
+    var key=chunkText(w.p).toLowerCase()+"\n"+chunkText(C[w.n])+"\n"+w.gap.answer.toLowerCase();
     if(seen[key])return false;
     seen[key]=true;return true;
   });
 }
 function chunkPrompt(w){
-  var phrase=chunkText(w.p),meaning=chunkText(C[w.n]),parts=phrase.split(" ");
-  // 다른 강에서 같은 뜻으로 배운 표현도 구분할 수 있게 한다.
+  var g=w.gap,meaning=chunkText(C[w.n]),parts=g.answer.split(" ");
+  // 뜻과 빈칸 앞뒤가 모두 같은 경우에만 첫 글자로 구분한다.
   var ambiguous=KS.some(function(k){return L[k].some(function(x){
-    return hasChunk(x)&&chunkText(C[x.n])===meaning&&chunkText(x.p).toLowerCase()!==phrase.toLowerCase();
+    return x.gap&&x.gap.before===g.before&&x.gap.after===g.after&&
+      chunkText(C[x.n])===meaning&&x.gap.answer.toLowerCase()!==g.answer.toLowerCase();
   })});
   var clue=ambiguous?" · "+parts.map(function(p){return p[0]+"…"}).join(" "):"";
-  return '<p class="def">영어 표현 전체를 쓰세요 · '+parts.length+'단어'+esc(clue)+'</p><div class="ko">'+esc(meaning)+'</div>';
+  var prompt=parts.length===1?"빈칸에 들어갈 단어만 써 보세요.":"빈칸에 들어갈 "+parts.length+"단어만 써 보세요.";
+  var width=Math.max(8,g.answer.length+2);
+  return '<p class="def">'+prompt+esc(clue)+'</p><div class="ko" id="chunkMeaning">'+esc(meaning)+'</div>'+
+    '<label class="chunk-line" lang="en">'+esc(g.before)+
+    '<input type="text" id="ans" style="width:'+width+'ch" placeholder="_____" aria-label="빈칸에 들어갈 영어" aria-describedby="chunkMeaning" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">'+
+    esc(g.after)+'</label>';
+}
+function chunkSolution(w){
+  var g=w.gap;
+  return esc(g.before)+'<strong class="chunk-word">'+esc(g.answer)+'</strong>'+esc(g.after);
 }
 function start(){
   if(mode==="card")return cards();
@@ -262,8 +284,10 @@ if(mode==="listen"){h+='<p class="def">들려주는 표현의 뜻은?</p><div cl
 if(mode==="mean"){h+='<p class="def">이 뜻에 맞는 표현은?</p><div class="ko">'+esc(w.ko)+'</div><p class="def">'+esc(w.d)+'</p>'}
 if(writing){
   if(chunk)h+=chunkPrompt(w);
-  else h+=(mode==="kor"?'<p class="def">이 뜻의 영어 단어를 쓰세요</p><div class="ko">'+esc(w.ko)+'</div>':'<p class="def">듣고 빈칸의 단어를 쓰세요 ('+esc(w.ko)+')</p><p class="sen">'+blank(w)+'</p><div class="row"><button class="btn p" id="rp">🔊 문장 듣기</button><button class="btn" id="rw">🔊 단어만</button></div>');
-  h+=chunk?'<textarea id="ans" rows="2" lang="en" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="영어 청크 입력"></textarea>':'<input type="text" id="ans" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="정답 입력">';
+  else{
+    h+=(mode==="kor"?'<p class="def">이 뜻의 영어 단어를 쓰세요</p><div class="ko">'+esc(w.ko)+'</div>':'<p class="def">듣고 빈칸의 단어를 쓰세요 ('+esc(w.ko)+')</p><p class="sen">'+blank(w)+'</p><div class="row"><button class="btn p" id="rp">🔊 문장 듣기</button><button class="btn" id="rw">🔊 단어만</button></div>');
+    h+='<input type="text" id="ans" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="정답 입력">';
+  }
   h+='<div class="row"><button class="btn p g" id="go">확인</button><button class="btn g" id="hn">💡 힌트 보기</button></div><div class="fb" id="ht" aria-live="polite"></div>';
 }
 else{h+='<div class="opts" id="o"></div>'}
@@ -277,11 +301,11 @@ if(chunk){
   document.getElementById("go").disabled=true;
   document.getElementById("hn").disabled=true;
 }
-var solution=chunk?'<div class="answer">'+esc(chunkText(w.p))+'</div><div class="sen">'+esc(C[w.n])+'</div>':esc(w.p)+' = '+(C[w.n]?esc(C[w.n])+' ('+esc(w.ko)+')':esc(w.ko));
+var solution=chunk?'<div class="answer">'+chunkSolution(w)+'</div><div class="sen">'+esc(C[w.n])+'</div>':esc(w.p)+' = '+(C[w.n]?esc(C[w.n])+' ('+esc(w.ko)+')':esc(w.ko));
 document.getElementById("fb").innerHTML=(ok?'<span style="color:var(--ok)">정답! </span>':'<span style="color:var(--bad)">오답. </span>')+solution+'<div class="def">'+esc(w.s)+'<br>'+esc(w.k)+'</div><div class="row"><button class="btn p g" id="nq">다음</button></div>';
 setTimeout(function(){say(w.p)},450);document.getElementById("nq").onclick=function(){i++;q()};document.getElementById("nq").focus()}
 if(writing){
-  var inp=document.getElementById("ans"),hl=0,target=chunk?chunkText(w.p):w.w;
+  var inp=document.getElementById("ans"),hl=0,target=chunk?w.gap.answer:w.w;
   var answers=mode==="kor"?[w.w,w.p].concat(w.y?[w.y]:[]):[target];
   document.getElementById("hn").onclick=function(){
     if(done)return;
@@ -300,13 +324,17 @@ if(writing){
     if(done)return;
     var v=chunk?chunkText(inp.value):inp.value.trim(),fb=document.getElementById("fb");
     if(!v){
-      fb.innerHTML='<span style="color:var(--bad)">'+(chunk?'영어 표현 전체를 입력하세요.':'단어를 입력하세요.')+'</span>';
+      fb.innerHTML='<span style="color:var(--bad)">'+(chunk?'빈칸에 답을 입력하세요.':'단어를 입력하세요.')+'</span>';
       inp.focus();return;
     }
     var lv=v.toLowerCase();
     if(answers.some(function(a){return a.toLowerCase()===lv}))return finish(true);
     var tg=answers.filter(function(a){return a[0].toLowerCase()===lv[0]})[0]||target;
     miss();FX.wrong();
+    if(chunk&&lv===chunkText(w.p).toLowerCase()){
+      fb.innerHTML='<span style="color:var(--bad)">틀렸어요! 이미 보이는 단어는 빼고 빈칸만 채워 보세요.</span>';
+      inp.focus();inp.select();return;
+    }
     var msg=chunk?"틀렸어요! 빨간 부분을 고쳐 보세요.":"틀렸어요! 빨간 글자를 고쳐서 다시 써 보세요. 맞혀야 다음으로 넘어가요.";
     var marked=diff(v,tg,chunk);
     fb.innerHTML='<span style="color:var(--bad)">'+msg+'</span><div class="big">'+marked+'</div>'+
@@ -321,7 +349,7 @@ pool.forEach(function(x){var b=document.createElement("button");b.className="opt
 b.onclick=function(){if(done||b.disabled)return;if(x.n===w.n){b.className="opt ok";finish(true)}else{b.className="opt bad";b.disabled=true;miss();FX.wrong();document.getElementById("fb").innerHTML='<span style="color:var(--bad)">틀렸어요! 다시 골라 보세요. 맞혀야 다음으로 넘어가요.</span>';}};o.appendChild(b)});
 if(mode==="listen"){document.getElementById("rp").onclick=function(){say(w.p)};say(w.p)}}}
 function end(){var h='<div class="card"><p class="def">결과</p><div class="big">'+score+' / '+list.length+'</div><p class="def">최고 연속 정답 '+best+'</p>';
-if(wrong.length){h+='<p class="def">'+(chunk?'틀린 청크':'틀린 단어')+'</p><ul>'+wrong.map(function(w){return'<li><b>'+esc(w.p)+'</b> — '+esc(chunk?C[w.n]:w.ko)+'</li>'}).join("")+'</ul>'}else h+='<p class="sen">전부 맞혔어요!</p>';
+if(wrong.length){h+='<p class="def">'+(chunk?'틀린 청크':'틀린 단어')+'</p><ul>'+wrong.map(function(w){return'<li><b>'+(chunk?chunkSolution(w):esc(w.p))+'</b> — '+esc(chunk?C[w.n]:w.ko)+'</li>'}).join("")+'</ul>'}else h+='<p class="sen">전부 맞혔어요!</p>';
 h+='<div class="row">'+(wrong.length?'<button class="btn p g" id="rt">틀린 것만 다시</button>':'')+'<button class="btn g" id="ag">다시 시작</button></div></div>';stage.innerHTML=h;if(wrong.length)FX.done();else FX.perfect();
 var rt=document.getElementById("rt");if(rt)rt.onclick=function(){quiz(shuf(wrong))};document.getElementById("ag").onclick=start}
 q()}
